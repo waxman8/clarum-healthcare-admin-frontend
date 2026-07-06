@@ -1,0 +1,248 @@
+<template>
+  <div class="space-y-5">
+    <Breadcrumb :crumbs="[{ label: 'Reference Data', to: '/reference-data' }, { label: 'NAPPI Codes' }]" />
+
+    <div class="flex items-center justify-between">
+      <div>
+        <h2 class="text-lg font-semibold text-gray-900">NAPPI Codes</h2>
+        <p class="text-sm text-gray-500">{{ total }} pharmaceutical products</p>
+      </div>
+      <div class="flex items-center space-x-2">
+        <label class="btn-secondary cursor-pointer">
+          <svg class="-ml-1 mr-2 h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+          </svg>
+          Import CSV
+          <input type="file" accept=".csv" class="hidden" @change="handleImport" />
+        </label>
+        <button @click="openCreate" class="btn-primary">
+          <svg class="-ml-1 mr-2 h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+          </svg>
+          Add Product
+        </button>
+      </div>
+    </div>
+
+    <div v-if="importResult" class="card p-4 border-l-4" :class="importResult.errors.length ? 'border-yellow-400 bg-yellow-50' : 'border-green-400 bg-green-50'">
+      <p class="text-sm font-medium">Import complete: {{ importResult.imported }} imported, {{ importResult.skipped }} skipped</p>
+      <p v-for="err in importResult.errors.slice(0,5)" :key="err" class="text-xs text-red-600 mt-1">{{ err }}</p>
+      <button @click="importResult = null" class="text-xs text-gray-500 underline mt-1">Dismiss</button>
+    </div>
+
+    <div class="card p-4">
+      <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+        <div class="sm:col-span-2">
+          <input v-model="search" type="text" placeholder="Search code, product or generic name..." class="form-input" @input="debounceSearch" />
+        </div>
+        <select v-model="filterSchedule" class="form-input" @change="load">
+          <option value="">All Schedules</option>
+          <option v-for="s in schedules" :key="s" :value="s">{{ s }}</option>
+        </select>
+        <label class="flex items-center space-x-2 text-sm text-gray-600 cursor-pointer">
+          <input type="checkbox" v-model="showInactive" @change="load" class="h-4 w-4 text-gray-400 border-gray-300 rounded" />
+          <span>Show inactive</span>
+        </label>
+      </div>
+    </div>
+
+    <div class="card overflow-hidden">
+      <div v-if="loading" class="p-8 text-center">
+        <svg class="animate-spin mx-auto h-8 w-8 text-primary-600" fill="none" viewBox="0 0 24 24">
+          <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+          <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+        </svg>
+      </div>
+      <div v-else-if="!items.length" class="p-12 text-center text-gray-400 text-sm">No NAPPI codes found</div>
+      <table v-else class="min-w-full divide-y divide-gray-200">
+        <thead class="bg-gray-50">
+          <tr>
+            <th class="px-5 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">NAPPI Code</th>
+            <th class="px-5 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Product Name</th>
+            <th class="px-5 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Generic Name</th>
+            <th class="px-5 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Form / Strength</th>
+            <th class="px-5 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Schedule</th>
+            <th class="px-5 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+            <th class="px-5 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider"></th>
+          </tr>
+        </thead>
+        <tbody class="bg-white divide-y divide-gray-100">
+          <tr v-for="item in items" :key="item.id" class="hover:bg-gray-50">
+            <td class="px-5 py-3 font-mono text-sm font-medium text-gray-900">{{ item.nappi_code }}</td>
+            <td class="px-5 py-3 text-sm text-gray-900">{{ item.product_name }}</td>
+            <td class="px-5 py-3 text-sm text-gray-600">{{ item.generic_name || '-' }}</td>
+            <td class="px-5 py-3 text-sm text-gray-600">{{ [item.dosage_form, item.strength].filter(Boolean).join(' / ') || '-' }}</td>
+            <td class="px-5 py-3">
+              <span v-if="item.schedule" class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium" :class="scheduleClass(item.schedule)">{{ item.schedule }}</span>
+              <span v-else class="text-sm text-gray-400">-</span>
+            </td>
+            <td class="px-5 py-3">
+              <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium" :class="item.is_active ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-600'">
+                {{ item.is_active ? 'Active' : 'Inactive' }}
+              </span>
+            </td>
+            <td class="px-5 py-3 text-right">
+              <button @click="openEdit(item)" class="text-primary-600 hover:text-primary-800 text-sm font-medium mr-3">Edit</button>
+              <button @click="confirmDelete(item)" class="text-red-600 hover:text-red-800 text-sm font-medium">Delete</button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div v-if="pages > 1" class="flex items-center justify-between">
+      <p class="text-sm text-gray-500">Page {{ page }} of {{ pages }} ({{ total }} total)</p>
+      <div class="flex space-x-2">
+        <button @click="page--; load()" :disabled="page === 1" class="btn-secondary disabled:opacity-40">Previous</button>
+        <button @click="page++; load()" :disabled="page >= pages" class="btn-secondary disabled:opacity-40">Next</button>
+      </div>
+    </div>
+
+    <div v-if="showModal" class="fixed inset-0 bg-gray-600 bg-opacity-50 flex items-center justify-center z-50 p-4">
+      <div class="bg-white rounded-lg shadow-xl w-full max-w-lg">
+        <div class="px-6 py-4 border-b border-gray-200">
+          <h3 class="text-base font-semibold text-gray-900">{{ editing ? 'Edit NAPPI Code' : 'Add NAPPI Code' }}</h3>
+        </div>
+        <div class="px-6 py-4 space-y-4">
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">NAPPI Code *</label>
+            <input v-model="form.nappi_code" type="text" class="form-input" :disabled="!!editing" placeholder="e.g. 700127001" />
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Product Name *</label>
+            <input v-model="form.product_name" type="text" class="form-input" placeholder="Atenolol 50 Pharmaco" />
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Generic Name</label>
+            <input v-model="form.generic_name" type="text" class="form-input" placeholder="Atenolol" />
+          </div>
+          <div class="grid grid-cols-3 gap-4">
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">Dosage Form</label>
+              <input v-model="form.dosage_form" type="text" class="form-input" placeholder="Tablet" />
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">Strength</label>
+              <input v-model="form.strength" type="text" class="form-input" placeholder="50mg" />
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">Schedule</label>
+              <select v-model="form.schedule" class="form-input">
+                <option value="">-</option>
+                <option v-for="s in schedules" :key="s" :value="s">{{ s }}</option>
+              </select>
+            </div>
+          </div>
+          <label class="flex items-center space-x-2 cursor-pointer">
+            <input type="checkbox" v-model="form.is_active" class="h-4 w-4 text-primary-600 border-gray-300 rounded" />
+            <span class="text-sm text-gray-700">Active</span>
+          </label>
+          <p v-if="formError" class="text-sm text-red-600">{{ formError }}</p>
+        </div>
+        <div class="px-6 py-4 border-t border-gray-200 flex justify-end space-x-3">
+          <button @click="showModal = false" class="btn-secondary">Cancel</button>
+          <button @click="save" :disabled="saving" class="btn-primary disabled:opacity-60">
+            {{ saving ? 'Saving...' : (editing ? 'Save Changes' : 'Add Product') }}
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div v-if="deleteTarget" class="fixed inset-0 bg-gray-600 bg-opacity-50 flex items-center justify-center z-50 p-4">
+      <div class="bg-white rounded-lg shadow-xl w-full max-w-md p-6">
+        <h3 class="text-base font-semibold text-gray-900 mb-2">Delete NAPPI Code</h3>
+        <p class="text-sm text-gray-600">Delete <strong>{{ deleteTarget.nappi_code }}</strong> — {{ deleteTarget.product_name }}?</p>
+        <div class="mt-4 flex justify-end space-x-3">
+          <button @click="deleteTarget = null" class="btn-secondary">Cancel</button>
+          <button @click="deleteCode" class="bg-red-600 text-white px-4 py-2 rounded-md text-sm font-medium hover:bg-red-700">Delete</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script setup>
+import { ref, onMounted } from 'vue'
+import api from '@/utils/api'
+import Breadcrumb from '@/components/Breadcrumb.vue'
+
+const items = ref([])
+const total = ref(0)
+const page = ref(1)
+const pages = ref(1)
+const loading = ref(false)
+const search = ref('')
+const filterSchedule = ref('')
+const showInactive = ref(false)
+const showModal = ref(false)
+const editing = ref(null)
+const saving = ref(false)
+const formError = ref('')
+const deleteTarget = ref(null)
+const importResult = ref(null)
+const schedules = ['S0', 'S1', 'S2', 'S3', 'S4', 'S5', 'S6']
+
+const scheduleClass = (s) => {
+  const map = { S0: 'bg-gray-100 text-gray-700', S1: 'bg-green-100 text-green-700', S2: 'bg-blue-100 text-blue-700', S3: 'bg-yellow-100 text-yellow-800', S4: 'bg-orange-100 text-orange-800', S5: 'bg-red-100 text-red-800', S6: 'bg-red-200 text-red-900' }
+  return map[s] || 'bg-gray-100 text-gray-600'
+}
+
+const defaultForm = () => ({ nappi_code: '', product_name: '', generic_name: '', dosage_form: '', strength: '', schedule: '', is_active: true })
+const form = ref(defaultForm())
+
+let searchTimeout = null
+function debounceSearch() { clearTimeout(searchTimeout); searchTimeout = setTimeout(() => { page.value = 1; load() }, 350) }
+
+async function load() {
+  loading.value = true
+  try {
+    const params = { page: page.value, page_size: 20 }
+    if (search.value) params.search = search.value
+    if (filterSchedule.value) params.schedule = filterSchedule.value
+    if (!showInactive.value) params.is_active = true
+    const { data } = await api.get('/reference/nappi', { params })
+    items.value = data.items; total.value = data.total; pages.value = data.pages
+  } finally { loading.value = false }
+}
+
+function openCreate() { editing.value = null; form.value = defaultForm(); formError.value = ''; showModal.value = true }
+function openEdit(item) {
+  editing.value = item
+  form.value = { nappi_code: item.nappi_code, product_name: item.product_name, generic_name: item.generic_name || '', dosage_form: item.dosage_form || '', strength: item.strength || '', schedule: item.schedule || '', is_active: item.is_active }
+  formError.value = ''; showModal.value = true
+}
+
+async function save() {
+  if (!form.value.nappi_code.trim() || !form.value.product_name.trim()) { formError.value = 'NAPPI code and product name are required'; return }
+  saving.value = true; formError.value = ''
+  try {
+    const payload = { ...form.value }
+    if (!payload.generic_name) payload.generic_name = null
+    if (!payload.dosage_form) payload.dosage_form = null
+    if (!payload.strength) payload.strength = null
+    if (!payload.schedule) payload.schedule = null
+    if (editing.value) { await api.put(`/reference/nappi/${editing.value.id}`, payload) }
+    else { await api.post('/reference/nappi', payload) }
+    showModal.value = false; await load()
+  } catch (e) { formError.value = e.response?.data?.detail || 'Save failed' }
+  finally { saving.value = false }
+}
+
+function confirmDelete(item) { deleteTarget.value = item }
+async function deleteCode() {
+  try { await api.delete(`/reference/nappi/${deleteTarget.value.id}`); deleteTarget.value = null; await load() }
+  catch (e) { alert(e.response?.data?.detail || 'Delete failed') }
+}
+
+async function handleImport(event) {
+  const file = event.target.files[0]; if (!file) return
+  const fd = new FormData(); fd.append('file', file)
+  try {
+    const { data } = await api.post('/reference/nappi/import', fd, { headers: { 'Content-Type': 'multipart/form-data' } })
+    importResult.value = data; await load()
+  } catch (e) { alert(e.response?.data?.detail || 'Import failed') }
+  event.target.value = ''
+}
+
+onMounted(load)
+</script>
