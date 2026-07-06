@@ -103,7 +103,7 @@
           </div>
           <div class="flex justify-between">
             <dt class="text-sm text-gray-500">APP Version</dt>
-            <dd class="text-sm font-mono text-gray-900">v0.0.1</dd>
+            <dd class="text-sm font-mono text-gray-900">v0.0.2</dd>
           </div>
           <div class="flex justify-between">
             <dt class="text-sm text-gray-500">Backend</dt>
