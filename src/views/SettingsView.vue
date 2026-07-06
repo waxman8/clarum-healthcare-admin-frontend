@@ -102,8 +102,8 @@
             <dd class="text-sm font-medium text-green-700">Development / Demo</dd>
           </div>
           <div class="flex justify-between">
-            <dt class="text-sm text-gray-500">API Version</dt>
-            <dd class="text-sm font-mono text-gray-900">v1.0.0</dd>
+            <dt class="text-sm text-gray-500">APP Version</dt>
+            <dd class="text-sm font-mono text-gray-900">v0.0.1</dd>
           </div>
           <div class="flex justify-between">
             <dt class="text-sm text-gray-500">Backend</dt>

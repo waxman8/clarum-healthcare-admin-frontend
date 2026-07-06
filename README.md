@@ -4,7 +4,7 @@ A modern, responsive, and feature-rich administrative dashboard for healthcare m
 
 ## 🏗️ Architecture Overview
 
-The frontend is a Single Page Application (SPA) designed to interface with a sophisticated FastAPI-based adjudication engine. It leverages a modular component architecture for maintainability and scalability.
+The frontend is a Single Page Application (SPA) designed to interface with a sophisticated FastAPI-based backend API. It leverages a modular component architecture for maintainability and scalability.
 
 - **Framework**: Vue 3 (Composition API)
 - **State Management**: Pinia (Modules for Auth and Branding)
