@@ -86,5 +86,45 @@ This project is optimised for **Vercel**.
 - **Routing**: The `vercel.json` ensures all frontend routes are handled by `index.html`.
 - **API Rewrites**: In production, API calls are automatically routed to the production backend environment.
 
+## 🤝 Contributing
+
+We enforce a strict branching and merge policy to maintain code quality. Direct pushes to `main` are blocked.
+
+### Workflow
+1. **Branching**: Always create a new branch for your work.
+   - **Naming Convention**: Use category prefixes followed by a forward slash and a short, descriptive name in kebab-case.
+   - **Examples**: `feature/add-auth-logs`, `bugfix/fix-claim-validation`, `chore/update-dependencies`.
+2. **Pushing**: You can only push to your own feature branch.
+3. **Merging**: Submit a Pull Request (PR) for review to merge into `main`. ONLY do this when you have a feature complete and have tested locally and it is ready to go to production. 
+
+### Example Git Commands
+```bash
+# 1. Create and switch to a new feature branch
+# Use category/kebab-case-description
+git checkout -b feature/your-feature-name
+
+# 2. Make your changes and commit them
+git add .
+git commit -m "Brief description of changes"
+
+# 3. Push your branch to the repository
+git push origin feature/your-feature-name
+
+# 4. Create a Pull Request (PR)
+
+#### Option A: Via GitHub Web UI (Recommended)
+1. Push your branch (Step 3 above).
+2. Open the repository on GitHub in your browser.
+3. Switch to your branch in the branches dropdown
+4. You should see a yellow highlight banner: **"feature/your-feature-name had recent pushes x minutes ago"**.
+5. Click the **[Compare & pull request]** button.
+6. Provide a clear title and description for your changes.
+7. Click **[Create pull request]**.
+
+#### Option B: Using the GitHub CLI
+```bash
+gh pr create --title "Brief description of changes" --body "Details about implementation"
+```
+
 ---
 *Note: This project was originally part of a monorepo and has been decoupled to focus on the frontend delivery.*
