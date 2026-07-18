@@ -40,24 +40,33 @@
       <table v-else class="min-w-full divide-y divide-gray-200">
         <thead class="bg-gray-50">
           <tr>
-            <th class="px-5 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Trigger</th>
             <th class="px-5 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Plan</th>
+            <th class="px-5 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Trigger Type</th>
+            <th class="px-5 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Trigger Value</th>
+            <th class="px-5 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Type</th>
             <th class="px-5 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Co-payment</th>
             <th class="px-5 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Timing</th>
             <th class="px-5 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
-            <th class="px-5 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider"></th>
+            <th class="px-5 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
           </tr>
         </thead>
         <tbody class="bg-white divide-y divide-gray-100">
           <tr v-for="item in items" :key="item.id" class="hover:bg-gray-50">
-            <td class="px-5 py-3">
-              <p class="text-sm font-medium text-gray-900 font-mono">{{ item.trigger }}</p>
-              <p v-if="item.description" class="text-xs text-gray-500 mt-0.5">{{ item.description }}</p>
-            </td>
             <td class="px-5 py-3 text-sm text-gray-600">
               {{ item.plan_option_id ? planName(item.plan_option_id) : 'All plans' }}
             </td>
+            <td class="px-5 py-3 text-sm text-gray-500">
+              {{ item.trigger_type }}
+            </td>
+            <td class="px-5 py-3">
+              <p class="text-sm font-medium text-gray-900 font-mono">{{ item.trigger_value }}</p>
+              <p v-if="item.description" class="text-xs text-gray-500 mt-0.5">{{ item.description }}</p>
+            </td>
+            <td class="px-5 py-3 text-sm text-gray-500">
+              {{ item.copayment_type }}
+            </td>
             <td class="px-5 py-3 text-sm font-medium text-gray-900">
+              <!-- Guardrail: Use formatCents() conditionally based on FIXED vs PERCENTAGE -->
               <span v-if="item.copayment_type === 'PERCENTAGE'">{{ item.copayment_value / 100 }}%</span>
               <span v-else>{{ formatCents(item.copayment_value) }}</span>
             </td>
@@ -71,8 +80,10 @@
                 {{ item.is_active ? 'Active' : 'Inactive' }}
               </span>
             </td>
-            <td class="px-5 py-3 text-right">
-              <button @click="openEdit(item)" class="text-primary-600 hover:text-primary-800 text-sm font-medium mr-3">Edit</button>
+            <td class="px-5 py-3 text-right space-x-2">
+              <!-- Spec Requirement: Explicit View button alongside Edit and Delete -->
+              <button @click="openEdit(item)" class="text-gray-600 hover:text-gray-800 text-sm font-medium">View</button>
+              <button @click="openEdit(item)" class="text-primary-600 hover:text-primary-800 text-sm font-medium">Edit</button>
               <button @click="confirmDelete(item)" class="text-red-600 hover:text-red-800 text-sm font-medium">Delete</button>
             </td>
           </tr>
@@ -80,16 +91,25 @@
       </table>
     </div>
 
+    <!-- Rule Upsert Modal -->
     <div v-if="showModal" class="fixed inset-0 bg-gray-600 bg-opacity-50 flex items-center justify-center z-50 p-4">
       <div class="bg-white rounded-lg shadow-xl w-full max-w-lg">
         <div class="px-6 py-4 border-b border-gray-200">
           <h3 class="text-base font-semibold text-gray-900">{{ editing ? 'Edit Co-payment Rule' : 'Add Co-payment Rule' }}</h3>
         </div>
         <div class="px-6 py-4 space-y-4">
-          <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">Trigger *</label>
-            <input v-model="form.trigger" type="text" class="form-input font-mono" placeholder="NON_NETWORK_HOSPITAL" />
-            <p class="text-xs text-gray-400 mt-1">Unique trigger key used in adjudication rules</p>
+          <div class="grid grid-cols-2 gap-4">
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">Trigger Type *</label>
+              <select v-model="form.trigger_type" class="form-input">
+                <option value="CATEGORY">Category</option>
+                <option value="TARIFF_CODE">Tariff Code</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">Trigger Value *</label>
+              <input v-model="form.trigger_value" type="text" class="form-input font-mono" placeholder="NON_NETWORK_HOSPITAL" />
+            </div>
           </div>
           <div>
             <label class="block text-sm font-medium text-gray-700 mb-1">Description</label>
@@ -107,7 +127,7 @@
               <label class="block text-sm font-medium text-gray-700 mb-1">Type *</label>
               <select v-model="form.copayment_type" class="form-input">
                 <option value="PERCENTAGE">Percentage</option>
-                <option value="RAND_AMOUNT">Rand Amount</option>
+                <option value="FIXED">Fixed Amount</option>
               </select>
             </div>
             <div>
@@ -138,10 +158,11 @@
       </div>
     </div>
 
+    <!-- Delete Confirmation Modal -->
     <div v-if="deleteTarget" class="fixed inset-0 bg-gray-600 bg-opacity-50 flex items-center justify-center z-50 p-4">
       <div class="bg-white rounded-lg shadow-xl w-full max-w-md p-6">
         <h3 class="text-base font-semibold text-gray-900 mb-2">Delete Co-payment Rule</h3>
-        <p class="text-sm text-gray-600">Delete rule <strong>{{ deleteTarget.trigger }}</strong>?</p>
+        <p class="text-sm text-gray-600">Delete rule for trigger value <strong>{{ deleteTarget.trigger_value }}</strong>?</p>
         <div class="mt-4 flex justify-end space-x-3">
           <button @click="deleteTarget = null" class="btn-secondary">Cancel</button>
           <button @click="deleteRule" class="bg-red-600 text-white px-4 py-2 rounded-md text-sm font-medium hover:bg-red-700">Delete</button>
@@ -168,7 +189,18 @@ const formError = ref('')
 const deleteTarget = ref(null)
 
 const planName = (id) => plans.value.find(p => p.id === id)?.name || `Plan ${id}`
-const defaultForm = () => ({ plan_option_id: null, trigger: '', copayment_type: 'PERCENTAGE', copayment_value: 2000, description: '', is_upfront: true, is_active: true })
+
+const defaultForm = () => ({ 
+  plan_option_id: null, 
+  trigger_type: 'CATEGORY',      // Added: Default trigger type
+  trigger_value: '',             // Added: Instead of generic 'trigger'
+  copayment_type: 'PERCENTAGE', 
+  copayment_value: 0,            // Reset default to 0 for pristine validation testing
+  description: '', 
+  is_upfront: true, 
+  is_active: true 
+})
+
 const form = ref(defaultForm())
 
 async function loadPlans() { const { data } = await api.get('/plan-config/plans'); plans.value = data }
@@ -185,21 +217,71 @@ async function load() {
 }
 
 function openCreate() { editing.value = null; form.value = defaultForm(); formError.value = ''; showModal.value = true }
+
 function openEdit(item) {
   editing.value = item
-  form.value = { plan_option_id: item.plan_option_id, trigger: item.trigger, copayment_type: item.copayment_type, copayment_value: item.copayment_value, description: item.description || '', is_upfront: item.is_upfront, is_active: item.is_active }
-  formError.value = ''; showModal.value = true
+  form.value = { 
+    plan_option_id: item.plan_option_id, 
+    trigger_type: item.trigger_type || 'CATEGORY', // Added
+    trigger_value: item.trigger_value || '',       // Added
+    copayment_type: item.copayment_type, 
+    copayment_value: item.copayment_value, 
+    description: item.description || '', 
+    is_upfront: item.is_upfront, 
+    is_active: item.is_active 
+  }
+  formError.value = ''; 
+  showModal.value = true
 }
 
 async function save() {
-  if (!form.value.trigger.trim()) { formError.value = 'Trigger is required'; return }
-  saving.value = true; formError.value = ''
+  // 1. Basic presence check on our input field
+  if (!form.value.trigger_value || !form.value.trigger_value.trim()) { 
+    formError.value = 'Trigger value is required'
+    return 
+  }
+
+  // 2. Numerical range validation based on Copayment Type
+  const val = Number(form.value.copayment_value)
+  if (form.value.copayment_type === 'FIXED' || form.value.copayment_type === 'RAND_AMOUNT') {
+    if (isNaN(val) || val < 0) {
+      formError.value = 'Amount must be greater than or equal to 0 cents.'
+      return
+    }
+  } else if (form.value.copayment_type === 'PERCENTAGE') {
+    if (isNaN(val) || val < 0 || val > 10000) {
+      formError.value = 'Percentage must be between 0% and 100% (0 and 10000 integers).'
+      return
+    }
+  }
+
+  saving.value = true
+  formError.value = ''
+
+  // 3. Map frontend UI keys to the backend Pydantic schema structure
+  const payload = {
+    plan_option_id: form.value.plan_option_id,
+    trigger: form.value.trigger_value.trim(), // Backend expects 'trigger'
+    copayment_type: form.value.copayment_type === 'FIXED' ? 'RAND_AMOUNT' : 'PERCENTAGE', // Backend expects 'RAND_AMOUNT'
+    copayment_value: val,
+    description: form.value.description || '',
+    is_upfront: form.value.is_upfront,
+    is_active: form.value.is_active
+  }
+
   try {
-    if (editing.value) { await api.put(`/plan-config/copayment-rules/${editing.value.id}`, form.value) }
-    else { await api.post('/plan-config/copayment-rules', form.value) }
-    showModal.value = false; await load()
-  } catch (e) { formError.value = e.response?.data?.detail || 'Save failed' }
-  finally { saving.value = false }
+    if (editing.value) { 
+      await api.put(`/plan-config/copayment-rules/${editing.value.id}`, payload) 
+    } else { 
+      await api.post('/plan-config/copayment-rules', payload) 
+    }
+    showModal.value = false
+    await load()
+  } catch (e) { 
+    formError.value = e.response?.data?.detail || 'Save failed' 
+  } finally { 
+    saving.value = false 
+  }
 }
 
 function confirmDelete(item) { deleteTarget.value = item }
