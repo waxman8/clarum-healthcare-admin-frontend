@@ -485,6 +485,64 @@
         </div>
       </div>
 
+      <!-- Communication Preferences Tab -->
+      <div v-else-if="activeTab === 'communication'" class="p-6 space-y-5">
+        <div class="flex items-start justify-between gap-4">
+          <div>
+            <h3 class="text-sm font-semibold text-gray-700">Communication Preferences</h3>
+            <p class="text-sm text-gray-500 mt-1">Manage how this member receives billing, wellness, and general communications.</p>
+          </div>
+          <div v-if="canEditCommunicationPreferences" class="flex items-center gap-3">
+            <button @click="resetCommunicationPreferences" class="btn-secondary text-sm" :disabled="loadingPrefs || savingPrefs">Reset</button>
+            <button @click="saveCommunicationPreferences" class="btn-primary text-sm" :disabled="loadingPrefs || savingPrefs">
+              {{ savingPrefs ? 'Saving...' : 'Save Preferences' }}
+            </button>
+          </div>
+        </div>
+
+        <div v-if="loadingPrefs" class="text-center py-8 text-gray-400 text-sm">Loading communication preferences...</div>
+        <div v-else class="overflow-x-auto">
+          <table class="min-w-full divide-y divide-gray-200 border border-gray-200 rounded-lg overflow-hidden">
+            <thead class="bg-gray-50">
+              <tr>
+                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Category</th>
+                <th v-for="channel in communicationChannels" :key="channel" class="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  {{ channel }}
+                </th>
+              </tr>
+            </thead>
+            <tbody class="bg-white divide-y divide-gray-100">
+              <tr v-for="category in communicationCategories" :key="category">
+                <td class="px-4 py-3 text-sm font-medium text-gray-900">{{ formatPreferenceLabel(category) }}</td>
+                <td v-for="channel in communicationChannels" :key="`${category}-${channel}`" class="px-4 py-3 text-center">
+                  <label class="inline-flex items-center justify-center" :class="{ 'cursor-pointer': canEditCommunicationPreferences, 'cursor-default': !canEditCommunicationPreferences }">
+                    <input
+                      :checked="isPreferenceOptedIn(channel, category)"
+                      type="checkbox"
+                      class="sr-only peer"
+                      :disabled="!canEditCommunicationPreferences"
+                      @change="toggleCommunicationPreference(channel, category, $event.target.checked)"
+                    />
+                    <div
+                      class="relative w-11 h-6 rounded-full transition-colors"
+                      :class="isPreferenceOptedIn(channel, category) ? 'bg-primary-600' : 'bg-gray-300'"
+                    >
+                      <span
+                        class="absolute top-0.5 left-0.5 h-5 w-5 rounded-full bg-white transition-transform"
+                        :class="isPreferenceOptedIn(channel, category) ? 'translate-x-5' : 'translate-x-0'"
+                      ></span>
+                    </div>
+                  </label>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p v-if="prefsError" class="text-sm text-red-600">{{ prefsError }}</p>
+        <p v-else-if="!canEditCommunicationPreferences" class="text-sm text-gray-500">Only admins can edit these preferences.</p>
+      </div>
+
       <!-- History Tab -->
       <div v-else-if="activeTab === 'history'" class="p-6">
         <div v-if="!history.length" class="text-center py-8 text-gray-400 text-sm">No status history</div>
@@ -655,9 +713,11 @@
 import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import api, { formatDate, formatCents } from '@/utils/api'
+import { useAuthStore } from '@/stores/auth'
 
 const route = useRoute()
 const router = useRouter()
+const authStore = useAuthStore()
 const memberId = route.params.id
 
 const member = ref(null)
@@ -690,6 +750,14 @@ const showEndEmployerModal = ref(false)
 const endingEmployer = ref(null)
 const newEmployer = ref({ employer_group_id: '', effective_date: '', notes: '' })
 const endEmployerData = ref({ end_date: '', employment_status: 'RESIGNED', termination_reason: '' })
+const communicationPreferences = ref([])
+const originalCommunicationPreferences = ref([])
+const loadingPrefs = ref(false)
+const savingPrefs = ref(false)
+const prefsError = ref('')
+
+const communicationChannels = ['SMS', 'EMAIL', 'POST']
+const communicationCategories = ['BILLING', 'WELLNESS', 'GENERAL']
 
 const tabs = [
   { key: 'profile', label: 'Profile' },
@@ -697,6 +765,7 @@ const tabs = [
   { key: 'underwriting', label: 'Underwriting' },
   { key: 'dependants', label: 'Dependants' },
   { key: 'benefits', label: 'Benefits' },
+  { key: 'communication', label: 'Communication Preferences' },
   { key: 'balance', label: 'Live Balance' },
   { key: 'contributions', label: 'Contributions' },
   { key: 'cdl', label: 'CDL' },
@@ -737,6 +806,9 @@ async function loadTabData(key) {
       case 'benefits':
         const bRes = await api.get(`/members/${memberId}/benefits`)
         benefits.value = bRes.data
+        break
+      case 'communication':
+        await loadCommunicationPreferences()
         break
       case 'balance':
         const balRes = await api.get(`/members/${memberId}/benefit-balance`).catch(() => ({ data: [] }))
@@ -799,9 +871,72 @@ const initials = computed(() => {
   return `${member.value.first_name[0]}${member.value.surname[0]}`.toUpperCase()
 })
 
+const canEditCommunicationPreferences = computed(() => {
+  return ['super_admin', 'scheme_admin'].includes(authStore.user?.role)
+})
+
 function usagePercent(benefit) {
   if (!benefit.limit_value) return 0
   return Math.round(benefit.applied_value / benefit.limit_value * 100)
+}
+
+function formatPreferenceLabel(value) {
+  return value.toLowerCase().replace(/_/g, ' ').replace(/\b\w/g, (letter) => letter.toUpperCase())
+}
+
+function clonePreferences(preferences) {
+  return preferences.map((pref) => ({ ...pref }))
+}
+
+function isPreferenceOptedIn(channel, category) {
+  const pref = communicationPreferences.value.find((item) => item.channel === channel && item.category === category)
+  return pref ? pref.is_opted_in : false
+}
+
+function toggleCommunicationPreference(channel, category, checked) {
+  const pref = communicationPreferences.value.find((item) => item.channel === channel && item.category === category)
+  if (pref) {
+    pref.is_opted_in = checked
+  }
+}
+
+function resetCommunicationPreferences() {
+  communicationPreferences.value = clonePreferences(originalCommunicationPreferences.value)
+  prefsError.value = ''
+}
+
+async function loadCommunicationPreferences() {
+  loadingPrefs.value = true
+  prefsError.value = ''
+  try {
+    const response = await api.get(`/members/${memberId}/communication-preferences`)
+    communicationPreferences.value = clonePreferences(response.data.preferences)
+    originalCommunicationPreferences.value = clonePreferences(response.data.preferences)
+  } catch (e) {
+    prefsError.value = e.response?.data?.detail || 'Failed to load communication preferences'
+  } finally {
+    loadingPrefs.value = false
+  }
+}
+
+async function saveCommunicationPreferences() {
+  savingPrefs.value = true
+  prefsError.value = ''
+  try {
+    const response = await api.put(`/members/${memberId}/communication-preferences`, {
+      preferences: communicationPreferences.value.map((pref) => ({
+        channel: pref.channel,
+        category: pref.category,
+        is_opted_in: pref.is_opted_in,
+      })),
+    })
+    communicationPreferences.value = clonePreferences(response.data.preferences)
+    originalCommunicationPreferences.value = clonePreferences(response.data.preferences)
+  } catch (e) {
+    prefsError.value = e.response?.data?.detail || 'Failed to save communication preferences'
+  } finally {
+    savingPrefs.value = false
+  }
 }
 
 function startEdit() {
@@ -948,6 +1083,10 @@ onMounted(async () => {
   Promise.all([
     api.get(`/members/${memberId}/dependants`).then(r => { dependants.value = r.data }),
     api.get(`/members/${memberId}/benefits`).then(r => { benefits.value = r.data }),
+    api.get(`/members/${memberId}/communication-preferences`).then(r => {
+      communicationPreferences.value = clonePreferences(r.data.preferences)
+      originalCommunicationPreferences.value = clonePreferences(r.data.preferences)
+    }).catch(() => {}),
     api.get(`/members/${memberId}/history`).then(r => { history.value = r.data }),
     api.get('/claims', { params: { member_id: memberId, page_size: 10 } }).then(r => { memberClaims.value = r.data.items }),
     api.get('/authorisations', { params: { member_id: memberId, page_size: 10 } }).then(r => { memberAuths.value = r.data.items }),
