@@ -196,7 +196,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import api, { formatDate } from '@/utils/api'
 import { useAuthStore } from '@/stores/auth'
@@ -262,6 +262,23 @@ function onFilterChange() {
   syncFiltersToRoute()
   loadMembers()
 }
+
+watch(
+  () => [route.query.status, route.query.plan_option_id],
+  ([status, planOptionId]) => {
+    const nextStatus = typeof status === 'string' ? status : ''
+    const nextPlan = typeof planOptionId === 'string' ? planOptionId : ''
+
+    if (filterStatus.value === nextStatus && filterPlan.value === nextPlan) {
+      return
+    }
+
+    filterStatus.value = nextStatus
+    filterPlan.value = nextPlan
+    currentPage.value = 1
+    loadMembers()
+  }
+)
 
 async function loadMembers() {
   loading.value = true
