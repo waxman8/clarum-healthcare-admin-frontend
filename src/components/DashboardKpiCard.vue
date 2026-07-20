@@ -79,4 +79,5 @@ function navigate() {
 }
 
 onMounted(load)
+
 </script>
