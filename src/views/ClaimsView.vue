@@ -171,7 +171,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import api, { formatCents, formatDate } from '@/utils/api'
@@ -260,11 +260,17 @@ function clearProvider() {
 }
 
 function setFilter(val) {
-  activeFilter.value = val
   const query = val ? { status: val } : {}
   router.replace({ path: '/claims', query })
-  loadClaims()
 }
+
+watch(
+  () => route.query.status,
+  (status) => {
+    activeFilter.value = typeof status === 'string' ? status : ''
+    loadClaims()
+  }
+)
 
 function addLine() {
   newClaim.value.lines.push({ tariff_code: '', icd10_code: '', billed_amount: '' })
