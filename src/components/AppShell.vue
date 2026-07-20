@@ -114,9 +114,34 @@
             {{ roleLabel }}
           </span>
 
-          <!-- User avatar -->
-          <div class="h-8 w-8 rounded-full bg-primary-600 flex items-center justify-center">
-            <span class="text-white text-sm font-medium">{{ userInitials }}</span>
+          <!-- User avatar / account menu -->
+          <div class="relative">
+            <button
+              @click="userMenuOpen = !userMenuOpen"
+              class="h-8 w-8 rounded-full bg-primary-600 flex items-center justify-center"
+              title="Account"
+            >
+              <span class="text-white text-sm font-medium">{{ userInitials }}</span>
+            </button>
+
+            <div
+              v-if="userMenuOpen"
+              class="absolute top-10 right-0 z-50 w-48 bg-white shadow-lg rounded-md border border-gray-200 py-1"
+            >
+              <div class="px-4 py-2 border-b border-gray-100">
+                <p class="text-sm font-medium text-gray-900 truncate">{{ authStore.user?.full_name }}</p>
+                <p class="text-xs text-gray-500 truncate">{{ roleLabel }}</p>
+              </div>
+              <button
+                @click="handleLogout"
+                class="w-full flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"
+              >
+                <svg class="mr-2 h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+                </svg>
+                Sign out
+              </button>
+            </div>
           </div>
         </div>
       </header>
@@ -139,6 +164,7 @@ const route = useRoute()
 const router = useRouter()
 
 const schemeSwitcherOpen = ref(false)
+const userMenuOpen = ref(false)
 
 async function handleSwitchScheme(schemeId) {
   schemeSwitcherOpen.value = false

@@ -6,10 +6,13 @@
         <h2 class="text-lg font-semibold text-gray-900">Disputes</h2>
         <p class="text-sm text-gray-500">{{ total }} disputes</p>
       </div>
-      <button @click="openNewDisputeModal" class="btn-primary">
-        <svg class="-ml-1 mr-2 h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" /></svg>
-        New Dispute
-      </button>
+      <div class="flex items-center space-x-3">
+        <AuditLogButton entity-type="dispute" title="Dispute Audit Log" />
+        <button @click="openNewDisputeModal" class="btn-primary">
+          <svg class="-ml-1 mr-2 h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" /></svg>
+          New Dispute
+        </button>
+      </div>
     </div>
 
     <!-- Overdue banner -->
@@ -177,6 +180,7 @@ import { ref, computed, onMounted } from 'vue'
 import { useAuthStore } from '@/stores/auth'
 import api from '@/utils/api'
 import MemberSearchInput from '@/components/MemberSearchInput.vue'
+import AuditLogButton from '@/components/AuditLogButton.vue'
 
 const authStore = useAuthStore()
 const disputes = ref([])

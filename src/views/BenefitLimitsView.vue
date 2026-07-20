@@ -7,12 +7,15 @@
         <h2 class="text-lg font-semibold text-gray-900">Benefit Limits</h2>
         <p class="text-sm text-gray-500">{{ total }} benefit limit{{ total !== 1 ? 's' : '' }}</p>
       </div>
-      <button @click="openCreate" class="btn-primary">
-        <svg class="-ml-1 mr-2 h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
-        </svg>
-        Add Limit
-      </button>
+      <div class="flex items-center space-x-2">
+        <AuditLogButton entity-type="benefit_limit" title="Benefit Limits Audit Log" />
+        <button @click="openCreate" class="btn-primary">
+          <svg class="-ml-1 mr-2 h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+          </svg>
+          Add Limit
+        </button>
+      </div>
     </div>
 
     <div class="card p-4">
@@ -148,6 +151,7 @@
 import { ref, onMounted } from 'vue'
 import api, { formatCents } from '@/utils/api'
 import Breadcrumb from '@/components/Breadcrumb.vue'
+import AuditLogButton from '@/components/AuditLogButton.vue'
 
 const items = ref([])
 const plans = ref([])

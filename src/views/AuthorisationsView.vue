@@ -5,10 +5,13 @@
         <h2 class="text-lg font-semibold text-gray-900">Authorisations</h2>
         <p class="text-sm text-gray-500">{{ total }} authorisations total</p>
       </div>
-      <button @click="openNewModal" class="btn-primary">
-        <svg class="-ml-1 mr-2 h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" /></svg>
-        New Authorisation
-      </button>
+      <div class="flex items-center space-x-3">
+        <AuditLogButton entity-type="authorisation" title="Authorisation Audit Log" />
+        <button @click="openNewModal" class="btn-primary">
+          <svg class="-ml-1 mr-2 h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" /></svg>
+          New Authorisation
+        </button>
+      </div>
     </div>
 
     <!-- Status filter chips -->
@@ -174,6 +177,7 @@ import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import api, { formatDate } from '@/utils/api'
 import MemberSearchInput from '@/components/MemberSearchInput.vue'
+import AuditLogButton from '@/components/AuditLogButton.vue'
 
 const router = useRouter()
 const authStore = useAuthStore()

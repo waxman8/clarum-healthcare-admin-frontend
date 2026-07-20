@@ -131,7 +131,10 @@
       <div v-else-if="activeTab === 'employer'" class="p-6">
         <div class="flex items-center justify-between mb-4">
           <h3 class="text-sm font-semibold text-gray-700">Employment History</h3>
-          <button @click="showEmployerModal = true" class="btn-primary text-sm">Assign Employer</button>
+          <div class="flex items-center space-x-3">
+            <AuditLogButton entity-type="member_employer_history" title="Employment History Audit Log" class="text-sm" />
+            <button @click="showEmployerModal = true" class="btn-primary text-sm">Assign Employer</button>
+          </div>
         </div>
         <div v-if="!employerHistory.length" class="text-center py-8 text-gray-400 text-sm">No employer records</div>
         <div v-else class="space-y-3">
@@ -237,7 +240,10 @@
       <div v-else-if="activeTab === 'dependants'" class="p-6">
         <div class="flex items-center justify-between mb-4">
           <h3 class="text-sm font-semibold text-gray-700">Registered Dependants</h3>
-          <button @click="showDependantModal = true" class="btn-primary text-sm">Add Dependant</button>
+          <div class="flex items-center space-x-3">
+            <AuditLogButton entity-type="dependant" title="Dependant Audit Log" class="text-sm" />
+            <button @click="showDependantModal = true" class="btn-primary text-sm">Add Dependant</button>
+          </div>
         </div>
         <div v-if="!dependants.length" class="text-center py-8 text-gray-400 text-sm">No dependants registered</div>
         <div v-else class="space-y-3">
@@ -655,6 +661,7 @@
 import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import api, { formatDate, formatCents } from '@/utils/api'
+import AuditLogButton from '@/components/AuditLogButton.vue'
 
 const route = useRoute()
 const router = useRouter()

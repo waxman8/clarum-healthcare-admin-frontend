@@ -5,10 +5,13 @@
         <h2 class="text-lg font-semibold text-gray-900">Chronic Registrations</h2>
         <p class="text-sm text-gray-500">{{ total }} registrations</p>
       </div>
-      <button @click="openNewRegModal" class="btn-primary">
-        <svg class="-ml-1 mr-2 h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" /></svg>
-        New Registration
-      </button>
+      <div class="flex items-center space-x-3">
+        <AuditLogButton entity-type="chronic_registration" title="Chronic Registration Audit Log" />
+        <button @click="openNewRegModal" class="btn-primary">
+          <svg class="-ml-1 mr-2 h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" /></svg>
+          New Registration
+        </button>
+      </div>
     </div>
 
     <!-- Status filter chips -->
@@ -124,6 +127,7 @@
 import { ref, onMounted } from 'vue'
 import api from '@/utils/api'
 import MemberSearchInput from '@/components/MemberSearchInput.vue'
+import AuditLogButton from '@/components/AuditLogButton.vue'
 
 const registrations = ref([])
 const cdlCodes = ref([])
