@@ -26,7 +26,7 @@
             @input="debounceSearch"
           />
         </div>
-        <select v-model="filterStatus" class="form-input" @change="loadMembers">
+        <select v-model="filterStatus" class="form-input" @change="onFilterChange">
           <option value="">All Statuses</option>
           <option value="active">Active</option>
           <option value="pending">Pending</option>
@@ -34,7 +34,7 @@
           <option value="lapsed">Lapsed</option>
           <option value="cancelled">Cancelled</option>
         </select>
-        <select v-model="filterPlan" class="form-input" @change="loadMembers">
+        <select v-model="filterPlan" class="form-input" @change="onFilterChange">
           <option value="">All Plans</option>
           <option v-for="plan in plans" :key="plan.id" :value="plan.id">
             {{ plan.name }}
@@ -196,11 +196,12 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
-import { useRouter } from 'vue-router'
+import { ref, onMounted, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import api, { formatDate } from '@/utils/api'
 import { useAuthStore } from '@/stores/auth'
 
+const route = useRoute()
 const router = useRouter()
 const authStore = useAuthStore()
 const members = ref([])
@@ -210,8 +211,8 @@ const total = ref(0)
 const pages = ref(1)
 const currentPage = ref(1)
 const searchQuery = ref('')
-const filterStatus = ref('')
-const filterPlan = ref('')
+const filterStatus = ref(typeof route.query.status === 'string' ? route.query.status : '')
+const filterPlan = ref(typeof route.query.plan_option_id === 'string' ? route.query.plan_option_id : '')
 let searchTimer = null
 
 const showNewModal = ref(false)
@@ -248,6 +249,36 @@ async function loadPlans() {
     console.error('Failed to load plans:', e)
   }
 }
+
+function syncFiltersToRoute() {
+  const query = {}
+  if (filterStatus.value) query.status = filterStatus.value
+  if (filterPlan.value) query.plan_option_id = filterPlan.value
+  router.replace({ path: '/members', query })
+}
+
+function onFilterChange() {
+  currentPage.value = 1
+  syncFiltersToRoute()
+  loadMembers()
+}
+
+watch(
+  () => [route.query.status, route.query.plan_option_id],
+  ([status, planOptionId]) => {
+    const nextStatus = typeof status === 'string' ? status : ''
+    const nextPlan = typeof planOptionId === 'string' ? planOptionId : ''
+
+    if (filterStatus.value === nextStatus && filterPlan.value === nextPlan) {
+      return
+    }
+
+    filterStatus.value = nextStatus
+    filterPlan.value = nextPlan
+    currentPage.value = 1
+    loadMembers()
+  }
+)
 
 async function loadMembers() {
   loading.value = true

@@ -1,19 +1,18 @@
 <template>
   <div class="space-y-6">
-    <!-- KPI Cards -->
+    <!-- KPI Cards — each card loads independently -->
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-      <div v-for="kpi in kpiCards" :key="kpi.label" class="card p-5">
-        <div class="flex items-center">
-          <div :class="`flex-shrink-0 h-12 w-12 rounded-lg flex items-center justify-center ${kpi.bg}`">
-            <component :is="kpi.icon" :class="`h-6 w-6 ${kpi.color}`" />
-          </div>
-          <div class="ml-4">
-            <p class="text-xs font-medium text-gray-500 uppercase tracking-wide">{{ kpi.label }}</p>
-            <p v-if="!loading" class="mt-1 text-2xl font-bold text-gray-900">{{ kpi.value }}</p>
-            <div v-else class="mt-1 h-7 w-20 bg-gray-200 rounded animate-pulse"></div>
-          </div>
-        </div>
-      </div>
+      <DashboardKpiCard
+        v-for="kpi in kpiDefs"
+        :key="kpi.label"
+        :label="kpi.label"
+        :icon="kpi.icon"
+        :bg="kpi.bg"
+        :color="kpi.color"
+        :fetcher="kpi.fetcher"
+        :formatter="kpi.formatter"
+        :to="kpi.to"
+      />
     </div>
 
     <!-- Charts Row -->
@@ -21,7 +20,13 @@
       <!-- Line chart - Claims trend -->
       <div class="lg:col-span-2 card p-6">
         <h3 class="text-base font-semibold text-gray-900 mb-4">Claims Received vs Approved (Last 6 Months)</h3>
-        <div v-if="loading" class="h-56 bg-gray-100 rounded animate-pulse"></div>
+        <div v-if="chartsLoading" class="h-56 bg-gray-100 rounded animate-pulse"></div>
+        <div v-else-if="chartsError" class="h-56 flex flex-col items-center justify-center gap-2">
+          <p class="text-sm text-red-600">Could not load</p>
+          <button type="button" class="text-sm font-medium text-primary-600 hover:text-primary-800 underline" @click="loadCharts">
+            Retry
+          </button>
+        </div>
         <div v-else-if="claimsChartData" class="relative h-56">
           <Line :data="claimsChartData" :options="lineOptions" />
         </div>
@@ -30,7 +35,13 @@
       <!-- Pie chart - Claims by status -->
       <div class="card p-6">
         <h3 class="text-base font-semibold text-gray-900 mb-4">Claims by Status</h3>
-        <div v-if="loading" class="h-56 bg-gray-100 rounded animate-pulse"></div>
+        <div v-if="chartsLoading" class="h-56 bg-gray-100 rounded animate-pulse"></div>
+        <div v-else-if="chartsError" class="h-56 flex flex-col items-center justify-center gap-2">
+          <p class="text-sm text-red-600">Could not load</p>
+          <button type="button" class="text-sm font-medium text-primary-600 hover:text-primary-800 underline" @click="loadCharts">
+            Retry
+          </button>
+        </div>
         <div v-else-if="statusChartData" class="relative h-56">
           <Doughnut :data="statusChartData" :options="doughnutOptions" />
         </div>
@@ -45,8 +56,14 @@
           <h3 class="text-base font-semibold text-gray-900">Recent Claims</h3>
           <router-link to="/claims" class="text-sm text-primary-600 hover:text-primary-800 font-medium">View all</router-link>
         </div>
-        <div v-if="loading" class="p-6 space-y-3">
+        <div v-if="chartsLoading" class="p-6 space-y-3">
           <div v-for="i in 5" :key="i" class="h-10 bg-gray-100 rounded animate-pulse"></div>
+        </div>
+        <div v-else-if="chartsError" class="p-8 text-center">
+          <p class="text-sm text-red-600">Could not load</p>
+          <button type="button" class="mt-2 text-sm font-medium text-primary-600 hover:text-primary-800 underline" @click="loadCharts">
+            Retry
+          </button>
         </div>
         <div v-else-if="!stats?.recent_claims?.length" class="p-8 text-center text-gray-400 text-sm">
           No recent claims
@@ -71,8 +88,14 @@
           <h3 class="text-base font-semibold text-gray-900">Pending Authorisations</h3>
           <router-link to="/authorisations" class="text-sm text-primary-600 hover:text-primary-800 font-medium">View all</router-link>
         </div>
-        <div v-if="loading" class="p-6 space-y-3">
+        <div v-if="chartsLoading" class="p-6 space-y-3">
           <div v-for="i in 5" :key="i" class="h-10 bg-gray-100 rounded animate-pulse"></div>
+        </div>
+        <div v-else-if="chartsError" class="p-8 text-center">
+          <p class="text-sm text-red-600">Could not load</p>
+          <button type="button" class="mt-2 text-sm font-medium text-primary-600 hover:text-primary-800 underline" @click="loadCharts">
+            Retry
+          </button>
         </div>
         <div v-else-if="!stats?.pending_authorisations?.length" class="p-8 text-center text-gray-400 text-sm">
           No pending authorisations
@@ -102,12 +125,13 @@ import {
   LineElement, Title, Tooltip, Legend, ArcElement
 } from 'chart.js'
 import api, { formatCents, formatDate } from '@/utils/api'
+import DashboardKpiCard from '@/components/DashboardKpiCard.vue'
 
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Title, Tooltip, Legend, ArcElement)
 
 const stats = ref(null)
-const loading = ref(true)
-const error = ref(null)
+const chartsLoading = ref(true)
+const chartsError = ref(false)
 
 // Icon components
 const MembersIcon = { template: `<svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" /></svg>` }
@@ -117,18 +141,131 @@ const MoneyIcon = { template: `<svg fill="none" viewBox="0 0 24 24" stroke="curr
 const AuthIcon = { template: `<svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" /></svg>` }
 const RateIcon = { template: `<svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" /></svg>` }
 
-const kpiCards = computed(() => {
-  if (!stats.value) return []
-  return [
-    { label: 'Total Members', value: stats.value.total_members?.toLocaleString(), icon: MembersIcon, bg: 'bg-blue-50', color: 'text-blue-600' },
-    { label: 'Active Members', value: stats.value.active_members?.toLocaleString(), icon: ActiveIcon, bg: 'bg-green-50', color: 'text-green-600' },
-    { label: 'Claims This Month', value: stats.value.total_claims_month?.toLocaleString(), icon: ClaimsIcon, bg: 'bg-purple-50', color: 'text-purple-600' },
-    { label: 'Paid This Month', value: formatCents(stats.value.total_paid_month), icon: MoneyIcon, bg: 'bg-indigo-50', color: 'text-indigo-600' },
-    { label: 'Open Authorisations', value: stats.value.open_authorisations?.toLocaleString(), icon: AuthIcon, bg: 'bg-yellow-50', color: 'text-yellow-600' },
-    { label: 'Pending Claims', value: stats.value.pending_claims?.toLocaleString(), icon: ClaimsIcon, bg: 'bg-orange-50', color: 'text-orange-600' },
-    { label: 'Approval Rate', value: `${stats.value.claims_approval_rate}%`, icon: RateIcon, bg: 'bg-teal-50', color: 'text-teal-600' },
-  ]
-})
+function formatCount(v) {
+  return (v == null ? 0 : Number(v)).toLocaleString()
+}
+
+function formatRate(v) {
+  return `${v == null ? 0 : v}%`
+}
+
+/**
+ * Shared dashboard/stats promise for KPI fields that have no dedicated list total.
+ * Cards still mount/load independently; list-backed cards never wait on this call.
+ */
+let statsPromise = null
+function getDashboardStats() {
+  if (!statsPromise) {
+    statsPromise = api.get('/dashboard/stats').then((r) => r.data).catch((err) => {
+      statsPromise = null
+      throw err
+    })
+  }
+  return statsPromise
+}
+
+/** Independent fetchers — one slow/failing call must not block the rest. */
+async function fetchMemberTotal() {
+  const r = await api.get('/members', { params: { page: 1, page_size: 1 } })
+  return r.data.total
+}
+
+async function fetchActiveMembers() {
+  const r = await api.get('/members', { params: { page: 1, page_size: 1, status: 'active' } })
+  return r.data.total
+}
+
+async function fetchClaimsThisMonth() {
+  const data = await getDashboardStats()
+  return data.total_claims_month
+}
+
+async function fetchPaidThisMonth() {
+  const data = await getDashboardStats()
+  return data.total_paid_month
+}
+
+async function fetchOpenAuthorisations() {
+  const r = await api.get('/authorisations', { params: { page: 1, page_size: 1, status: 'pending' } })
+  return r.data.total
+}
+
+async function fetchPendingClaims() {
+  const data = await getDashboardStats()
+  return data.pending_claims
+}
+
+async function fetchApprovalRate() {
+  const data = await getDashboardStats()
+  return data.claims_approval_rate
+}
+
+const kpiDefs = [
+  {
+    label: 'Total Members',
+    icon: MembersIcon,
+    bg: 'bg-blue-50',
+    color: 'text-blue-600',
+    fetcher: fetchMemberTotal,
+    formatter: formatCount,
+    to: { path: '/members' },
+  },
+  {
+    label: 'Active Members',
+    icon: ActiveIcon,
+    bg: 'bg-green-50',
+    color: 'text-green-600',
+    fetcher: fetchActiveMembers,
+    formatter: formatCount,
+    to: { path: '/members', query: { status: 'active' } },
+  },
+  {
+    label: 'Claims This Month',
+    icon: ClaimsIcon,
+    bg: 'bg-purple-50',
+    color: 'text-purple-600',
+    fetcher: fetchClaimsThisMonth,
+    formatter: formatCount,
+    to: { path: '/claims' },
+  },
+  {
+    label: 'Paid This Month',
+    icon: MoneyIcon,
+    bg: 'bg-indigo-50',
+    color: 'text-indigo-600',
+    fetcher: fetchPaidThisMonth,
+    formatter: formatCents,
+    to: { path: '/claims', query: { status: 'paid' } },
+  },
+  {
+    label: 'Open Authorisations',
+    icon: AuthIcon,
+    bg: 'bg-yellow-50',
+    color: 'text-yellow-600',
+    fetcher: fetchOpenAuthorisations,
+    formatter: formatCount,
+    to: { path: '/authorisations', query: { status: 'pending' } },
+  },
+  {
+    label: 'Pending Claims',
+    icon: ClaimsIcon,
+    bg: 'bg-orange-50',
+    color: 'text-orange-600',
+    fetcher: fetchPendingClaims,
+    formatter: formatCount,
+    // Closest single-status filter for open/pending work queue
+    to: { path: '/claims', query: { status: 'received' } },
+  },
+  {
+    label: 'Approval Rate',
+    icon: RateIcon,
+    bg: 'bg-teal-50',
+    color: 'text-teal-600',
+    fetcher: fetchApprovalRate,
+    formatter: formatRate,
+    to: { path: '/claims' },
+  },
+]
 
 const STATUS_COLORS = {
   approved: '#16a34a',
@@ -192,18 +329,19 @@ const doughnutOptions = {
   plugins: { legend: { position: 'bottom' } },
 }
 
-async function loadStats() {
-  loading.value = true
-  error.value = null
+async function loadCharts() {
+  chartsLoading.value = true
+  chartsError.value = false
   try {
-    const response = await api.get('/dashboard/stats')
-    stats.value = response.data
-  } catch (e) {
-    error.value = 'Failed to load dashboard data'
+    // Force a fresh fetch on explicit retry
+    statsPromise = null
+    stats.value = await getDashboardStats()
+  } catch {
+    chartsError.value = true
   } finally {
-    loading.value = false
+    chartsLoading.value = false
   }
 }
 
-onMounted(loadStats)
+onMounted(loadCharts)
 </script>
