@@ -171,18 +171,19 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
-import { useRouter } from 'vue-router'
+import { ref, computed, onMounted, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import api, { formatCents, formatDate } from '@/utils/api'
 import MemberSearchInput from '@/components/MemberSearchInput.vue'
 
+const route = useRoute()
 const router = useRouter()
 const authStore = useAuthStore()
 const claims = ref([])
 const loading = ref(true)
 const total = ref(0)
-const activeFilter = ref('')
+const activeFilter = ref(typeof route.query.status === 'string' ? route.query.status : '')
 const showNewModal = ref(false)
 const submitting = ref(false)
 const newClaimError = ref('')
@@ -259,9 +260,17 @@ function clearProvider() {
 }
 
 function setFilter(val) {
-  activeFilter.value = val
-  loadClaims()
+  const query = val ? { status: val } : {}
+  router.replace({ path: '/claims', query })
 }
+
+watch(
+  () => route.query.status,
+  (status) => {
+    activeFilter.value = typeof status === 'string' ? status : ''
+    loadClaims()
+  }
+)
 
 function addLine() {
   newClaim.value.lines.push({ tariff_code: '', icd10_code: '', billed_amount: '' })
