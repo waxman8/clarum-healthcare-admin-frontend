@@ -148,13 +148,20 @@ async function handleSwitchScheme(schemeId) {
 const ROLE_LABELS = {
   super_admin: 'Super Admin',
   scheme_admin: 'Scheme Admin',
-  claims_processor: 'Claims Processor',
+  disputes_officer: 'Disputes Officer',
+  claims_officer: 'Claims Officer',
+  claims_processor: 'Claims Officer',
+  member_support: 'Member Support',
+  call_centre_agent: 'Member Support',
+  reporting_officer: 'Reporting Officer',
+  finance_officer: 'Reporting Officer',
   authorisation_officer: 'Auth Officer',
-  finance_officer: 'Finance Officer',
-  call_centre_agent: 'Call Centre Agent',
 }
 
-const roleLabel = computed(() => ROLE_LABELS[authStore.user?.role] || authStore.user?.role)
+const roleLabel = computed(() => {
+  const roleKey = String(authStore.userRole || authStore.user?.role || '').trim().toLowerCase()
+  return ROLE_LABELS[roleKey] || authStore.userRole || authStore.user?.role
+})
 
 const schemeName = computed(() => {
   const name = authStore.user?.scheme_name || ''
@@ -190,15 +197,15 @@ const IntermediariesIcon = { template: `<svg fill="none" viewBox="0 0 24 24" str
 const ALL_NAV_ITEMS = [
   { name: 'Dashboard', href: '/', icon: DashboardIcon, roles: [] },
   { name: 'Members', href: '/members', icon: MembersIcon, roles: [] },
-  { name: 'Authorisations', href: '/authorisations', icon: AuthIcon, roles: ['super_admin', 'scheme_admin', 'authorisation_officer', 'call_centre_agent'] },
-  { name: 'Underwriting', href: '/underwriting', icon: UnderwritingIcon, roles: ['super_admin', 'scheme_admin', 'authorisation_officer', 'call_centre_agent'] },
-  { name: 'Claims', href: '/claims', icon: ClaimsIcon, roles: ['super_admin', 'scheme_admin', 'claims_processor'] },
-  { name: 'Chronic', href: '/chronic', icon: ChronicIcon, roles: ['super_admin', 'scheme_admin', 'claims_processor', 'call_centre_agent'] },
-  { name: 'Disputes', href: '/disputes', icon: DisputesIcon, roles: ['super_admin', 'scheme_admin', 'call_centre_agent'] },
-  { name: 'Providers', href: '/providers', icon: ProvidersIcon, roles: ['super_admin', 'scheme_admin', 'claims_processor'] },
-  { name: 'Call Centre', href: '/call-centre', icon: CallIcon, roles: ['super_admin', 'scheme_admin', 'call_centre_agent'] },
-  { name: 'Finance', href: '/finance', icon: FinanceIcon, roles: ['super_admin', 'scheme_admin', 'finance_officer'] },
-  { name: 'Reports', href: '/reports', icon: ReportsIcon, roles: ['super_admin', 'scheme_admin', 'finance_officer'] },
+  { name: 'Authorisations', href: '/authorisations', icon: AuthIcon, roles: ['super_admin', 'scheme_admin', 'authorisation_officer', 'member_support'] },
+  { name: 'Underwriting', href: '/underwriting', icon: UnderwritingIcon, roles: ['super_admin', 'scheme_admin', 'authorisation_officer', 'member_support'] },
+  { name: 'Claims', href: '/claims', icon: ClaimsIcon, roles: ['super_admin', 'scheme_admin', 'claims_officer'] },
+  { name: 'Chronic', href: '/chronic', icon: ChronicIcon, roles: ['super_admin', 'scheme_admin', 'claims_officer', 'member_support'] },
+  { name: 'Disputes', href: '/disputes', icon: DisputesIcon, roles: ['super_admin', 'scheme_admin', 'disputes_officer', 'member_support', 'call_centre_agent'] },
+  { name: 'Providers', href: '/providers', icon: ProvidersIcon, roles: ['super_admin', 'scheme_admin', 'claims_officer'] },
+  { name: 'Call Centre', href: '/call-centre', icon: CallIcon, roles: ['super_admin', 'scheme_admin', 'member_support'] },
+  { name: 'Finance', href: '/finance', icon: FinanceIcon, roles: ['super_admin', 'scheme_admin', 'reporting_officer'] },
+  { name: 'Reports', href: '/reports', icon: ReportsIcon, roles: ['super_admin', 'scheme_admin', 'reporting_officer'] },
   { name: 'Calculator', href: '/contribution-calculator', icon: CalculatorIcon, roles: [] },
   { name: 'Settings', href: '/settings', icon: SettingsIcon, roles: ['super_admin', 'scheme_admin'] },
   // ── Admin sections ──────────────────────────────────────────────────────
@@ -211,8 +218,8 @@ const ALL_NAV_ITEMS = [
 ]
 
 const visibleNavItems = computed(() => {
-  const role = authStore.user?.role
-  return ALL_NAV_ITEMS.filter(item => !item.roles.length || item.roles.includes(role))
+  const role = String(authStore.userRole || authStore.user?.role || '').trim().toLowerCase()
+  return ALL_NAV_ITEMS.filter((item) => !item.roles.length || item.roles.includes(role))
 })
 
 const PAGE_TITLES = {
@@ -264,6 +271,7 @@ const PAGE_TITLES = {
 
 const currentPageTitle = computed(() => {
   if (route.path.startsWith('/members/')) return 'Member Detail'
+  if (route.path.startsWith('/disputes/')) return 'Dispute Detail'
   if (route.path.match(/^\/underwriting\/\d+$/)) return 'Underwriting Decision'
   return PAGE_TITLES[route.path] || 'Healthcare Admin'
 })
