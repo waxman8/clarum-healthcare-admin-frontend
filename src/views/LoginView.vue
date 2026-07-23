@@ -146,7 +146,7 @@
       </div>
 
       <p class="text-center text-xs text-primary-300">
-        CMS Accredited &bull; Multi-Scheme Platform &bull; &copy; {{ new Date().getFullYear() }} Healthcare Admin
+        Aspiring to be CMS Accredited &bull; Multi-Scheme Platform &bull; &copy; {{ new Date().getFullYear() }} Healthcare Admin
       </p>
     </div>
   </div>

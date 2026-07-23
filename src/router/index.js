@@ -281,6 +281,18 @@ const routes = [
         name: 'ProviderNetworks',
         component: () => import('@/views/ProviderNetworksView.vue'),
       },
+      {
+        path: 'users',
+        name: 'UsersList',
+        component: () => import('@/views/UsersListView.vue'),
+        meta: { roles: ['super_admin'] },
+      },
+      {
+        path: 'users/:id',
+        name: 'UserDetail',
+        component: () => import('@/views/UserDetailView.vue'),
+        meta: { roles: ['super_admin'] },
+      },
     ],
   },
 ]
@@ -302,6 +314,8 @@ router.beforeEach(async (to, from, next) => {
   } else if (to.meta.roles && !authStore.canAccess(to.meta.roles)) {
     next('/')
   } else if (to.meta.requiresGuest && authStore.isAuthenticated) {
+    next('/')
+  } else if (to.meta.roles && (!authStore.user || !to.meta.roles.includes(authStore.user.role))) {
     next('/')
   } else {
     next()
