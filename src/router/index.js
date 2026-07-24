@@ -103,6 +103,18 @@ const routes = [
         name: 'Disputes',
         component: () => import('@/views/DisputesView.vue'),
       },
+      {
+        path: 'recovery-cases',
+        name: 'RecoveryCases',
+        component: () => import('@/views/RecoveryCasesListView.vue'),
+        meta: { roles: ['super_admin', 'scheme_admin', 'claims_processor', 'finance_officer'] },
+      },
+      {
+        path: 'recovery-cases/:id',
+        name: 'RecoveryCaseDetail',
+        component: () => import('@/views/RecoveryCaseDetailView.vue'),
+        meta: { roles: ['super_admin', 'scheme_admin', 'claims_processor', 'finance_officer'] },
+      },
       // ── Underwriting ─────────────────────────────────────────────────────
       {
         path: 'underwriting',
