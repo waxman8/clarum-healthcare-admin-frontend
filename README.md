@@ -57,7 +57,7 @@ src/
 
 ### Prerequisites
 - **Node.js**: v18.x or later
-- **Backend API**: This frontend expects a running instance of the [Healthcare Admin Backend](https://github.com/your-repo/backend) at `http://localhost:8000`.
+- **Backend API**: This frontend expects a running instance of the [Healthcare Admin Backend](https://github.com/waxman8/clarum-healthcare-admin-backend) at `http://localhost:8000`.
 
 ### Setup
 1. **Install Dependencies**:
