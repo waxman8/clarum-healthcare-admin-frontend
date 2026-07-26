@@ -34,6 +34,11 @@ const routes = [
         component: () => import('@/views/DependantDetailView.vue'),
       },
       {
+        path: 'members/:memberId/consents',
+        name: 'MemberConsents',
+        component: () => import('@/views/MemberConsentsView.vue'),
+      },
+      {
         path: 'authorisations',
         name: 'Authorisations',
         component: () => import('@/views/AuthorisationsView.vue'),

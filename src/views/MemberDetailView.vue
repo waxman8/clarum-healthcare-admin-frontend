@@ -35,6 +35,7 @@
             {{ formatCents(nextCollection.amount_due_cents) }}/mo
           </span>
           <button @click="showStatusModal = true" class="btn-secondary text-sm">Change Status</button>
+          <button v-if="canManageConsent" @click="$router.push(`/members/${memberId}/consents`)" class="btn-secondary text-sm">Manage Consent</button>
         </div>
       </div>
     </div>
@@ -662,10 +663,16 @@ import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import api, { formatDate, formatCents } from '@/utils/api'
 import AuditLogButton from '@/components/AuditLogButton.vue'
+import { useAuthStore } from '@/stores/auth'
 
 const route = useRoute()
 const router = useRouter()
+const authStore = useAuthStore()
 const memberId = route.params.id
+
+// POPIA consent management — only these roles may grant/withdraw member consent
+const CONSENT_MANAGER_ROLES = ['call_centre_agent', 'scheme_admin', 'info_officer', 'super_admin']
+const canManageConsent = computed(() => authStore.canAccess(CONSENT_MANAGER_ROLES))
 
 const member = ref(null)
 const benefitBalances = ref([])
