@@ -30,26 +30,27 @@
       <table v-else class="min-w-full divide-y divide-gray-200">
         <thead class="bg-gray-50">
           <tr>
-            <th class="px-5 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Plan Option Id</th>
-            <th class="px-5 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Member Type</th>
-            <th class="px-5 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Commission Amount Cents</th>
-            <th class="px-5 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Vat Inclusive</th>
-            <th class="px-5 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Effective Date</th>
-            <th class="px-5 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">End Date</th>
+            <th class="px-5 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Broker</th>
+            <th class="px-5 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Effective Range</th>
+            <th class="px-5 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">PMPM Cap</th>
+            <th class="px-5 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
             <th class="px-5 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider"></th>
           </tr>
         </thead>
         <tbody class="bg-white divide-y divide-gray-100">
           <tr v-for="item in items" :key="item.id" class="hover:bg-gray-50">
-            <td class="px-5 py-3 text-sm font-medium text-gray-900">{{ item.plan_option_id }}</td>
-            <td class="px-5 py-3"><span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-gray-100 text-gray-700">{{ item.member_type }}</span></td>
-            <td class="px-5 py-3 text-sm text-gray-700">{{ item.commission_amount_cents || '—' }}</td>
-            <td class="px-5 py-3 text-sm text-gray-700">{{ item.vat_inclusive ? 'Yes' : 'No' }}</td>
-            <td class="px-5 py-3 text-sm text-gray-700">{{ item.effective_date ? formatDate(item.effective_date) : '—' }}</td>
-            <td class="px-5 py-3 text-sm text-gray-700">{{ item.end_date ? formatDate(item.end_date) : '—' }}</td>
+            <td class="px-5 py-3 text-sm font-medium text-gray-900">{{ item.broker_id || 'Default' }}</td>
+            <td class="px-5 py-3 text-sm text-gray-700">
+              {{ item.effective_from ? formatDate(item.effective_from) : '—' }} to {{ item.effective_to ? formatDate(item.effective_to) : 'Present' }}
+            </td>
+            <td class="px-5 py-3 text-sm text-gray-700">{{ formatCents(item.max_pmpm_cents) }}</td>
+            <td class="px-5 py-3 text-sm text-gray-700">
+              <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium" :class="isActive(item) ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'">
+                {{ isActive(item) ? 'Active' : 'Inactive' }}
+              </span>
+            </td>
             <td class="px-5 py-3 text-right">
-              <button @click="openEdit(item)" class="text-primary-600 hover:text-primary-800 text-sm font-medium mr-3">Edit</button>
-              <button @click="confirmDelete(item)" class="text-red-600 hover:text-red-800 text-sm font-medium">Delete</button>
+              <button @click="openEdit(item)" class="text-primary-600 hover:text-primary-800 text-sm font-medium mr-3">View</button>
             </td>
           </tr>
         </tbody>
@@ -60,13 +61,13 @@
     <div v-if="showModal" class="fixed inset-0 bg-gray-600 bg-opacity-50 flex items-center justify-center z-50 p-4">
       <div class="bg-white rounded-lg shadow-xl w-full max-w-lg max-h-[90vh] flex flex-col">
         <div class="px-6 py-4 border-b border-gray-200">
-          <h3 class="text-base font-semibold text-gray-900">{{ editing ? 'Edit Broker Commission Scale' : 'Add Broker Commission Scale' }}</h3>
+          <h3 class="text-base font-semibold text-gray-900">{{ editing ? 'Broker Commission Scale' : 'Add Broker Commission Scale' }}</h3>
         </div>
         <div class="px-6 py-4 space-y-4 overflow-y-auto">
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">Plan Option Id</label>
-            <input v-model="form.plan_option_id" type="number" class="form-input" placeholder="Plan Option Id" />
+            <label class="block text-sm font-medium text-gray-700 mb-1">Broker Id</label>
+            <input v-model="form.broker_id" type="number" class="form-input" placeholder="Broker Id (Empty for default)" />
           </div>
           <div>
             <label class="block text-sm font-medium text-gray-700 mb-1">Member Type *</label>
@@ -86,16 +87,16 @@
             <label class="ml-2 text-sm text-gray-700">Vat Inclusive</label>
           </div>
           <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">Effective Date *</label>
-            <input v-model="form.effective_date" type="date" class="form-input" />
+            <label class="block text-sm font-medium text-gray-700 mb-1">Effective From *</label>
+            <input v-model="form.effective_from" type="date" class="form-input" />
           </div>
           <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">End Date</label>
-            <input v-model="form.end_date" type="date" class="form-input" />
+            <label class="block text-sm font-medium text-gray-700 mb-1">Effective To</label>
+            <input v-model="form.effective_to" type="date" class="form-input" />
           </div>
           <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">Regulatory Max Cents</label>
-            <input v-model="form.regulatory_max_cents" type="number" class="form-input" placeholder="Regulatory Max Cents" />
+            <label class="block text-sm font-medium text-gray-700 mb-1">Max PMPM Cents *</label>
+            <input v-model="form.max_pmpm_cents" type="number" class="form-input" placeholder="Regulatory Max Cents" />
           </div>
           <div class="sm:col-span-2">
             <label class="block text-sm font-medium text-gray-700 mb-1">Notes</label>
@@ -110,24 +111,12 @@
         </div>
       </div>
     </div>
-
-    <!-- Delete Confirmation -->
-    <div v-if="deleteTarget" class="fixed inset-0 bg-gray-600 bg-opacity-50 flex items-center justify-center z-50 p-4">
-      <div class="bg-white rounded-lg shadow-xl w-full max-w-md p-6">
-        <h3 class="text-base font-semibold text-gray-900 mb-2">Delete Broker Commission Scale</h3>
-        <p class="text-sm text-gray-600">Delete <strong>{{ deleteTarget.id }}</strong>? This action cannot be undone.</p>
-        <div class="mt-4 flex justify-end space-x-3">
-          <button @click="deleteTarget = null" class="btn-secondary">Cancel</button>
-          <button @click="doDelete" class="bg-red-600 text-white px-4 py-2 rounded-md text-sm font-medium hover:bg-red-700">Delete</button>
-        </div>
-      </div>
-    </div>
   </div>
 </template>
 
 <script setup>
 import { ref, onMounted } from 'vue'
-import api, { formatDate } from '@/utils/api'
+import api, { formatDate, formatCents } from '@/utils/api'
 import Breadcrumb from '@/components/Breadcrumb.vue'
 
 const items = ref([])
@@ -138,16 +127,15 @@ const showModal = ref(false)
 const editing = ref(null)
 const saving = ref(false)
 const formError = ref('')
-const deleteTarget = ref(null)
 
 const defaultForm = () => ({
-    plan_option_id: '',
+    broker_id: '',
     member_type: '',
     commission_amount_cents: '',
     vat_inclusive: true,
-    effective_date: '',
-    end_date: '',
-    regulatory_max_cents: '',
+    effective_from: '',
+    effective_to: '',
+    max_pmpm_cents: '',
     notes: ''
 })
 const form = ref(defaultForm())
@@ -156,6 +144,15 @@ let searchTimeout = null
 function debounceSearch() {
   clearTimeout(searchTimeout)
   searchTimeout = setTimeout(() => load(), 350)
+}
+
+function isActive(item) {
+  const now = new Date()
+  const start = item.effective_from ? new Date(item.effective_from) : null
+  const end = item.effective_to ? new Date(item.effective_to) : null
+  if (start && start > now) return false
+  if (end && end < now) return false
+  return true
 }
 
 async function load() {
@@ -186,15 +183,16 @@ function openCreate() {
 function openEdit(item) {
   editing.value = item
   form.value = {
-    plan_option_id: item.plan_option_id || '',
+    broker_id: item.broker_id || '',
     member_type: item.member_type || '',
     commission_amount_cents: item.commission_amount_cents || '',
-    vat_inclusive: item.vat_inclusive || '',
-    effective_date: item.effective_date || '',
-    end_date: item.end_date || '',
-    regulatory_max_cents: item.regulatory_max_cents || '',
+    vat_inclusive: item.vat_inclusive,
+    effective_from: item.effective_from || '',
+    effective_to: item.effective_to || '',
+    max_pmpm_cents: item.max_pmpm_cents || '',
     notes: item.notes || ''
   }
+  if (form.value.broker_id === '') form.value.broker_id = null
   formError.value = ''
   showModal.value = true
 }
@@ -202,11 +200,16 @@ function openEdit(item) {
 async function save() {
   saving.value = true
   formError.value = ''
+  
+  const payload = { ...form.value }
+  if (payload.broker_id === '') payload.broker_id = null
+  if (payload.effective_to === '') payload.effective_to = null
+  
   try {
     if (editing.value) {
-      await api.patch(`/broker-commission-scale/${editing.value.id}`, form.value)
+      await api.patch(`/broker-commission-scale/${editing.value.id}`, payload)
     } else {
-      await api.post('/broker-commission-scale', form.value)
+      await api.post('/broker-commission-scale', payload)
     }
     showModal.value = false
     await load()
@@ -214,20 +217,6 @@ async function save() {
     formError.value = e.response?.data?.detail || 'Save failed'
   } finally {
     saving.value = false
-  }
-}
-
-function confirmDelete(item) {
-  deleteTarget.value = item
-}
-
-async function doDelete() {
-  try {
-    await api.delete(`/broker-commission-scale/${deleteTarget.value.id}`)
-    deleteTarget.value = null
-    await load()
-  } catch (e) {
-    alert(e.response?.data?.detail || 'Delete failed')
   }
 }
 
