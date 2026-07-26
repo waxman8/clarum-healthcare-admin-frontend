@@ -5,11 +5,25 @@
         <h2 class="text-lg font-semibold text-gray-900">Claims</h2>
         <p class="text-sm text-gray-500">{{ total }} claims total</p>
       </div>
-      <button @click="openNewModal" class="btn-primary">
-        <svg class="-ml-1 mr-2 h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" /></svg>
-        Submit Claim
-      </button>
+      <div class="flex items-end gap-2">
+        <div>
+          <label class="form-label">Date from (YYYY-MM-DD)</label>
+          <input v-model="claimsStatementFrom" type="date" class="form-input" />
+        </div>
+        <div>
+          <label class="form-label">Date to (YYYY-MM-DD)</label>
+          <input v-model="claimsStatementTo" type="date" class="form-input" />
+        </div>
+        <button @click="downloadPortalClaimsStatement" :disabled="downloadingClaimsStatement" class="btn-secondary">
+          {{ downloadingClaimsStatement ? 'Downloading...' : 'Download My Statement' }}
+        </button>
+        <button @click="openNewModal" class="btn-primary">
+          <svg class="-ml-1 mr-2 h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" /></svg>
+          Submit Claim
+        </button>
+      </div>
     </div>
+    <p v-if="claimsStatementError" class="text-sm text-red-600">{{ claimsStatementError }}</p>
 
     <!-- Status filters -->
     <div class="flex flex-wrap gap-2">
@@ -188,6 +202,10 @@ const showNewModal = ref(false)
 const submitting = ref(false)
 const newClaimError = ref('')
 const memberSearchRef = ref(null)
+const claimsStatementFrom = ref('')
+const claimsStatementTo = ref('')
+const downloadingClaimsStatement = ref(false)
+const claimsStatementError = ref('')
 
 // Provider search state
 const providerSearch = ref('')
@@ -311,6 +329,38 @@ async function submitClaim() {
     newClaimError.value = e.response?.data?.detail || 'Failed to submit claim'
   } finally {
     submitting.value = false
+  }
+}
+
+async function downloadPortalClaimsStatement() {
+  downloadingClaimsStatement.value = true
+  claimsStatementError.value = ''
+  try {
+    const params = {}
+    if (claimsStatementFrom.value) params.from = claimsStatementFrom.value
+    if (claimsStatementTo.value) params.to = claimsStatementTo.value
+
+    const response = await api.get('/portal/members/me/claims-statement.pdf', {
+      params,
+      responseType: 'blob',
+    })
+
+    const contentDisposition = response.headers['content-disposition'] || ''
+    const match = contentDisposition.match(/filename="([^"]+)"/)
+    const filename = match?.[1] || 'claims-statement.pdf'
+
+    const blobUrl = window.URL.createObjectURL(response.data)
+    const link = document.createElement('a')
+    link.href = blobUrl
+    link.download = filename
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+    window.URL.revokeObjectURL(blobUrl)
+  } catch (e) {
+    claimsStatementError.value = e.response?.data?.detail || 'Failed to download claims statement'
+  } finally {
+    downloadingClaimsStatement.value = false
   }
 }
 

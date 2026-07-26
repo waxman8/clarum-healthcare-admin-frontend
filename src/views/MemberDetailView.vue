@@ -34,9 +34,13 @@
           <span v-if="nextCollection" class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-blue-50 text-blue-700 border border-blue-200">
             {{ formatCents(nextCollection.amount_due_cents) }}/mo
           </span>
+          <button @click="downloadMemberClaimsStatement" :disabled="downloadingClaimsStatement" class="btn-secondary text-sm">
+            {{ downloadingClaimsStatement ? 'Downloading...' : 'Download Statement' }}
+          </button>
           <button @click="showStatusModal = true" class="btn-secondary text-sm">Change Status</button>
         </div>
       </div>
+      <p v-if="claimsStatementError" class="mt-3 text-sm text-red-600">{{ claimsStatementError }}</p>
     </div>
 
     <!-- Pending underwriting banner -->
@@ -296,6 +300,22 @@
 
       <!-- Claims Tab -->
       <div v-else-if="activeTab === 'claims'" class="p-0">
+        <div class="px-4 py-3 border-b border-gray-200 bg-gray-50 flex items-end justify-between gap-3">
+          <div class="flex items-end gap-3">
+            <div>
+              <label class="form-label">Date from (YYYY-MM-DD)</label>
+              <input v-model="claimsStatementFrom" type="date" class="form-input" />
+            </div>
+            <div>
+              <label class="form-label">Date to (YYYY-MM-DD)</label>
+              <input v-model="claimsStatementTo" type="date" class="form-input" />
+            </div>
+          </div>
+          <button @click="downloadMemberClaimsStatement" :disabled="downloadingClaimsStatement" class="btn-secondary text-sm">
+            {{ downloadingClaimsStatement ? 'Downloading...' : 'Download Claims Statement (PDF)' }}
+          </button>
+        </div>
+        <p v-if="claimsStatementError" class="px-4 pt-3 text-sm text-red-600">{{ claimsStatementError }}</p>
         <div v-if="!memberClaims.length" class="p-8 text-center text-gray-400 text-sm">No claims found for this member</div>
         <table v-else class="min-w-full divide-y divide-gray-200">
           <thead class="bg-gray-50">
@@ -755,6 +775,10 @@ const originalCommunicationPreferences = ref([])
 const loadingPrefs = ref(false)
 const savingPrefs = ref(false)
 const prefsError = ref('')
+const claimsStatementFrom = ref('')
+const claimsStatementTo = ref('')
+const downloadingClaimsStatement = ref(false)
+const claimsStatementError = ref('')
 
 const communicationChannels = ['SMS', 'EMAIL', 'POST']
 const communicationCategories = ['BILLING', 'WELLNESS', 'GENERAL']
@@ -1065,6 +1089,38 @@ async function loadContributions(year) {
 async function changeContributionYear(year) {
   contributionYear.value = year
   await loadContributions(year)
+}
+
+async function downloadMemberClaimsStatement() {
+  downloadingClaimsStatement.value = true
+  claimsStatementError.value = ''
+  try {
+    const params = {}
+    if (claimsStatementFrom.value) params.from = claimsStatementFrom.value
+    if (claimsStatementTo.value) params.to = claimsStatementTo.value
+
+    const response = await api.get(`/members/${memberId}/claims-statement.pdf`, {
+      params,
+      responseType: 'blob',
+    })
+
+    const contentDisposition = response.headers['content-disposition'] || ''
+    const match = contentDisposition.match(/filename="([^"]+)"/)
+    const filename = match?.[1] || `claims-statement-${memberId}.pdf`
+
+    const blobUrl = window.URL.createObjectURL(response.data)
+    const link = document.createElement('a')
+    link.href = blobUrl
+    link.download = filename
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+    window.URL.revokeObjectURL(blobUrl)
+  } catch (e) {
+    claimsStatementError.value = e.response?.data?.detail || 'Failed to download claims statement'
+  } finally {
+    downloadingClaimsStatement.value = false
+  }
 }
 
 onMounted(async () => {
