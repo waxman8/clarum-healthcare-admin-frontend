@@ -9,6 +9,18 @@ const routes = [
     meta: { requiresGuest: true },
   },
   {
+    path: '/password-reset-request',
+    name: 'PasswordResetRequest',
+    component: () => import('@/views/PasswordResetRequestView.vue'),
+    meta: { requiresGuest: true },
+  },
+  {
+    path: '/password-reset',
+    name: 'PasswordReset',
+    component: () => import('@/views/PasswordResetView.vue'),
+    meta: { requiresGuest: true },
+  },
+  {
     path: '/',
     component: () => import('@/components/AppShell.vue'),
     meta: { requiresAuth: true },
