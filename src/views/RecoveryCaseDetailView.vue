@@ -131,7 +131,7 @@
           <tbody class="bg-white divide-y divide-gray-100">
             <tr v-for="link in caseData.claim_links" :key="link.id" class="hover:bg-gray-50">
               <td class="px-4 py-2 text-xs font-mono text-gray-700">#{{ link.id }}</td>
-              <td class="px-4 py-2 text-xs font-mono font-medium text-primary-700">Claim #{{ link.claim_id }}</td>
+              <td class="px-4 py-2 text-xs font-mono font-medium text-primary-700">{{ link.claim_number || ('Claim #' + link.claim_id) }}</td>
               <td class="px-4 py-2 text-xs text-right font-mono text-gray-900">{{ formatCents(link.allocation_cents) }}</td>
               <td class="px-4 py-2 text-xs text-right font-mono text-green-700">{{ formatCents(link.recovered_cents) }}</td>
               <td class="px-4 py-2 text-xs text-right font-mono text-amber-700">{{ formatCents(link.allocation_cents - link.recovered_cents) }}</td>
@@ -193,8 +193,8 @@
 
         <form @submit.prevent="submitLinkClaim" class="space-y-4">
           <div>
-            <label class="form-label">Claim ID</label>
-            <input v-model.number="linkForm.claim_id" required type="number" placeholder="Enter numeric Claim ID" class="form-input w-full" />
+            <label class="form-label">Claim ID / Number</label>
+            <input v-model.trim="linkForm.claim_id" required type="text" placeholder="e.g. CLM-MDVH-202607-000009 or numeric ID" class="form-input w-full" />
           </div>
 
           <div>
@@ -312,7 +312,7 @@ const fetchError = ref('')
 const showLinkModal = ref(false)
 const submittingLink = ref(false)
 const linkError = ref('')
-const linkForm = ref({ claim_id: null, allocation_rand: null })
+const linkForm = ref({ claim_id: '', allocation_rand: null })
 
 // Receipt Modal
 const showReceiptModal = ref(false)
@@ -341,7 +341,7 @@ async function fetchDetail() {
 }
 
 function openLinkClaimModal() {
-  linkForm.value = { claim_id: null, allocation_rand: null }
+  linkForm.value = { claim_id: '', allocation_rand: null }
   linkError.value = ''
   showLinkModal.value = true
 }
@@ -349,7 +349,7 @@ function openLinkClaimModal() {
 async function submitLinkClaim() {
   linkError.value = ''
   if (!linkForm.value.claim_id || !linkForm.value.allocation_rand || linkForm.value.allocation_rand <= 0) {
-    linkError.value = 'Valid Claim ID and allocation amount are required'
+    linkError.value = 'Valid Claim ID or Number and allocation amount are required'
     return
   }
 
