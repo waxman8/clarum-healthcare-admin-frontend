@@ -6,7 +6,6 @@
         <p class="text-sm text-gray-500">{{ total }} claims total</p>
       </div>
       <div class="flex items-center space-x-3">
-        <AuditLogButton entity-type="claim" title="Claim Audit Log" />
         <button @click="openNewModal" class="btn-primary">
           <svg class="-ml-1 mr-2 h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" /></svg>
           Submit Claim
@@ -179,7 +178,6 @@ import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import api, { formatCents, formatDate } from '@/utils/api'
 import MemberSearchInput from '@/components/MemberSearchInput.vue'
-import AuditLogButton from '@/components/AuditLogButton.vue'
 
 const router = useRouter()
 const authStore = useAuthStore()

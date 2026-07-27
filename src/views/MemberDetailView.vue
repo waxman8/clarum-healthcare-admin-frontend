@@ -133,7 +133,6 @@
         <div class="flex items-center justify-between mb-4">
           <h3 class="text-sm font-semibold text-gray-700">Employment History</h3>
           <div class="flex items-center space-x-3">
-            <AuditLogButton entity-type="member_employer_history" title="Employment History Audit Log" class="text-sm" />
             <button @click="showEmployerModal = true" class="btn-primary text-sm">Assign Employer</button>
           </div>
         </div>
@@ -242,7 +241,6 @@
         <div class="flex items-center justify-between mb-4">
           <h3 class="text-sm font-semibold text-gray-700">Registered Dependants</h3>
           <div class="flex items-center space-x-3">
-            <AuditLogButton entity-type="dependant" title="Dependant Audit Log" class="text-sm" />
             <button @click="showDependantModal = true" class="btn-primary text-sm">Add Dependant</button>
           </div>
         </div>
@@ -662,7 +660,6 @@
 import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import api, { formatDate, formatCents } from '@/utils/api'
-import AuditLogButton from '@/components/AuditLogButton.vue'
 import { useAuthStore } from '@/stores/auth'
 
 const route = useRoute()

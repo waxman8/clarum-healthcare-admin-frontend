@@ -6,7 +6,6 @@
         <p class="text-sm text-gray-500">Contributions and financial overview</p>
       </div>
       <div class="flex items-center space-x-3">
-        <AuditLogButton entity-type="member_contribution" title="Contributions Audit Log" class="text-sm" />
         <button @click="showGenerateModal = true" class="btn-primary text-sm">Generate Contributions</button>
       </div>
     </div>
@@ -148,7 +147,6 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import api, { formatCents } from '@/utils/api'
-import AuditLogButton from '@/components/AuditLogButton.vue'
 
 const loading = ref(true)
 const contributions = ref([])

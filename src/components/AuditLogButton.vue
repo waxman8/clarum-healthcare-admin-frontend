@@ -8,7 +8,10 @@
     </button>
 
     <div v-if="showModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-      <div class="bg-white rounded-xl shadow-2xl w-full max-w-3xl max-h-[85vh] flex flex-col">
+      <div
+        class="bg-white rounded-xl shadow-2xl flex flex-col resize overflow-hidden"
+        style="width: 768px; height: 600px; min-width: 480px; min-height: 320px; max-width: 95vw; max-height: 95vh;"
+      >
         <div class="px-6 py-4 border-b border-gray-200 flex items-center justify-between">
           <h3 class="text-lg font-semibold text-gray-900">{{ title }}</h3>
           <button @click="showModal = false" class="text-gray-400 hover:text-gray-600">
@@ -33,30 +36,40 @@
           </div>
         </div>
 
-        <div class="flex-1 overflow-y-auto">
+        <div class="flex-1 overflow-auto">
           <div v-if="loading" class="p-8 text-center text-sm text-gray-500">Loading audit log...</div>
           <div v-else-if="!logs.length" class="p-8 text-center text-sm text-gray-500">No audit entries found</div>
-          <table v-else class="min-w-full divide-y divide-gray-200">
+          <table v-else class="divide-y divide-gray-200" style="table-layout: fixed">
+            <colgroup>
+              <col v-for="col in columns" :key="col.key" :style="{ width: col.width + 'px' }" />
+            </colgroup>
             <thead class="bg-gray-50 sticky top-0">
               <tr>
-                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">When</th>
-                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Item</th>
-                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Action</th>
-                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">By</th>
-                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Details</th>
+                <th
+                  v-for="(col, i) in columns"
+                  :key="col.key"
+                  class="relative px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider select-none"
+                >
+                  {{ col.label }}
+                  <span
+                    v-if="i < columns.length - 1"
+                    class="absolute top-0 right-0 z-10 h-full w-1.5 cursor-col-resize hover:bg-blue-400/50"
+                    @mousedown="startResize(i, $event)"
+                  ></span>
+                </th>
               </tr>
             </thead>
             <tbody class="bg-white divide-y divide-gray-100">
               <tr v-for="entry in logs" :key="entry.id">
-                <td class="px-4 py-3 whitespace-nowrap text-xs text-gray-500">{{ formatDateTime(entry.timestamp) }}</td>
-                <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-900">{{ entry.entity_label || '—' }}</td>
-                <td class="px-4 py-3 whitespace-nowrap">
+                <td class="px-4 py-3 truncate text-xs text-gray-500">{{ formatDateTime(entry.timestamp) }}</td>
+                <td class="px-4 py-3 truncate text-sm text-gray-900">{{ entry.entity_label || '—' }}</td>
+                <td class="px-4 py-3 truncate">
                   <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-gray-100 text-gray-700">{{ entry.action }}</span>
                 </td>
-                <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-700">{{ entry.user_name || '—' }}</td>
-                <td class="px-4 py-3 text-xs text-gray-500">
-                  <span v-if="entry.old_value" class="block truncate max-w-xs" :title="entry.old_value">old: {{ entry.old_value }}</span>
-                  <span v-if="entry.new_value" class="block truncate max-w-xs" :title="entry.new_value">new: {{ entry.new_value }}</span>
+                <td class="px-4 py-3 truncate text-sm text-gray-700">{{ entry.user_name || '—' }}</td>
+                <td class="px-4 py-3 truncate text-xs text-gray-500">
+                  <span v-if="entry.old_value" class="block truncate" :title="entry.old_value">old: {{ entry.old_value }}</span>
+                  <span v-if="entry.new_value" class="block truncate" :title="entry.new_value">new: {{ entry.new_value }}</span>
                 </td>
               </tr>
             </tbody>
@@ -102,6 +115,37 @@ const pages = ref(1)
 const total = ref(0)
 const search = ref('')
 let searchTimer = null
+
+const columns = ref([
+  { key: 'when', label: 'When', width: 140 },
+  { key: 'item', label: 'Item', width: 220 },
+  { key: 'action', label: 'Action', width: 110 },
+  { key: 'by', label: 'By', width: 150 },
+  { key: 'details', label: 'Details', width: 260 },
+])
+
+function startResize(index, event) {
+  event.preventDefault()
+  const startX = event.clientX
+  const startWidth = columns.value[index].width
+  document.body.style.cursor = 'col-resize'
+  document.body.style.userSelect = 'none'
+
+  function onMouseMove(moveEvent) {
+    const delta = moveEvent.clientX - startX
+    columns.value[index].width = Math.max(60, startWidth + delta)
+  }
+
+  function onMouseUp() {
+    document.body.style.cursor = ''
+    document.body.style.userSelect = ''
+    document.removeEventListener('mousemove', onMouseMove)
+    document.removeEventListener('mouseup', onMouseUp)
+  }
+
+  document.addEventListener('mousemove', onMouseMove)
+  document.addEventListener('mouseup', onMouseUp)
+}
 
 function formatDateTime(value) {
   if (!value) return '-'

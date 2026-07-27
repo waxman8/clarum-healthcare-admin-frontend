@@ -6,7 +6,6 @@
         <p class="text-sm text-gray-500">{{ total }} decisions total</p>
       </div>
       <div class="flex items-center space-x-3">
-        <AuditLogButton entity-type="underwriting_decision,enrollment_questionnaire" title="Underwriting Audit Log" />
         <button @click="$router.push('/underwriting/new')" class="btn-primary">
           <svg class="-ml-1 mr-2 h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
@@ -91,7 +90,6 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import api, { formatDate } from '@/utils/api'
-import AuditLogButton from '@/components/AuditLogButton.vue'
 
 const decisions = ref([])
 const loading = ref(true)

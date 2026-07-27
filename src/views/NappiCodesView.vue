@@ -8,7 +8,6 @@
         <p class="text-sm text-gray-500">{{ total }} pharmaceutical products</p>
       </div>
       <div class="flex items-center space-x-2">
-        <AuditLogButton entity-type="nappi_code" title="NAPPI Code Audit Log" />
         <label class="btn-secondary cursor-pointer">
           <svg class="-ml-1 mr-2 h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
@@ -166,7 +165,6 @@
 import { ref, onMounted } from 'vue'
 import api from '@/utils/api'
 import Breadcrumb from '@/components/Breadcrumb.vue'
-import AuditLogButton from '@/components/AuditLogButton.vue'
 
 const items = ref([])
 const total = ref(0)
