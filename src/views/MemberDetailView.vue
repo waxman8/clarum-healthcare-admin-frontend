@@ -35,7 +35,7 @@
             {{ formatCents(nextCollection.amount_due_cents) }}/mo
           </span>
           <button @click="downloadMemberClaimsStatement" :disabled="downloadingClaimsStatement" class="btn-secondary text-sm">
-            {{ downloadingClaimsStatement ? 'Downloading...' : 'Download Statement' }}
+            {{ downloadingClaimsStatement ? 'Downloading...' : 'Download ClaimsStatement' }}
           </button>
           <button @click="showStatusModal = true" class="btn-secondary text-sm">Change Status</button>
         </div>
