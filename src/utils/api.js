@@ -19,26 +19,43 @@ api.interceptors.request.use((config) => {
 api.interceptors.response.use(
   (response) => response,
   async (error) => {
-    if (error.response?.status === 401) {
-      const refreshToken = localStorage.getItem('refresh_token')
-      if (refreshToken) {
-        try {
-          const response = await axios.post('/api/v1/auth/refresh', {
-            refresh_token: refreshToken,
-          })
-          localStorage.setItem('access_token', response.data.access_token)
-          localStorage.setItem('refresh_token', response.data.refresh_token)
-          error.config.headers.Authorization = `Bearer ${response.data.access_token}`
-          return api.request(error.config)
-        } catch {
-          localStorage.removeItem('access_token')
-          localStorage.removeItem('refresh_token')
-          router.push('/login')
-        }
-      } else {
+    const originalRequest = error.config
+    if (error.response?.status === 401 && originalRequest) {
+      const isRefreshCall = originalRequest.url?.includes('/auth/refresh')
+      if (originalRequest._retry || isRefreshCall) {
         localStorage.removeItem('access_token')
         localStorage.removeItem('refresh_token')
-        router.push('/login')
+        if (router.currentRoute.value.path !== '/login') {
+          router.push('/login')
+        }
+        return Promise.reject(error)
+      }
+
+      const refreshToken = localStorage.getItem('refresh_token')
+      if (!refreshToken) {
+        localStorage.removeItem('access_token')
+        localStorage.removeItem('refresh_token')
+        if (router.currentRoute.value.path !== '/login') {
+          router.push('/login')
+        }
+        return Promise.reject(error)
+      }
+
+      originalRequest._retry = true
+      try {
+        const response = await axios.post('/api/v1/auth/refresh', {
+          refresh_token: refreshToken,
+        })
+        localStorage.setItem('access_token', response.data.access_token)
+        localStorage.setItem('refresh_token', response.data.refresh_token)
+        originalRequest.headers.Authorization = `Bearer ${response.data.access_token}`
+        return api.request(originalRequest)
+      } catch {
+        localStorage.removeItem('access_token')
+        localStorage.removeItem('refresh_token')
+        if (router.currentRoute.value.path !== '/login') {
+          router.push('/login')
+        }
       }
     }
     return Promise.reject(error)

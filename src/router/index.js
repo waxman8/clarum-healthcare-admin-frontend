@@ -101,7 +101,14 @@ const routes = [
       {
         path: 'disputes',
         name: 'Disputes',
-        component: () => import('@/views/DisputesView.vue'),
+        component: () => import('@/views/DisputesListView.vue'),
+        meta: { roles: ['super_admin', 'scheme_admin', 'disputes_officer', 'member_support', 'call_centre_agent'] },
+      },
+      {
+        path: 'disputes/:id',
+        name: 'DisputeDetail',
+        component: () => import('@/views/DisputeDetailView.vue'),
+        meta: { roles: ['super_admin', 'scheme_admin', 'disputes_officer', 'member_support', 'call_centre_agent'] },
       },
       // ── Underwriting ─────────────────────────────────────────────────────
       {
@@ -304,6 +311,8 @@ router.beforeEach(async (to, from, next) => {
 
   if (to.meta.requiresAuth && !authStore.isAuthenticated) {
     next('/login')
+  } else if (to.meta.roles && !authStore.canAccess(to.meta.roles)) {
+    next('/')
   } else if (to.meta.requiresGuest && authStore.isAuthenticated) {
     next('/')
   } else if (to.meta.roles && (!authStore.user || !to.meta.roles.includes(authStore.user.role))) {

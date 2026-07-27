@@ -124,38 +124,22 @@
 
         <!-- Demo Credentials -->
         <div class="mt-6 border-t border-gray-200 pt-4">
-          <p class="text-xs text-gray-500 font-medium mb-2">Demo Health (password: DHMS@1234)</p>
-          <div class="grid grid-cols-2 gap-1 mb-3">
+          <p class="text-xs text-gray-500 font-medium mb-2">CLARUM-18 Test Users (password: admin123)</p>
+          <div class="grid grid-cols-1 gap-1 mb-3">
             <button
-              v-for="cred in dhmsCredentials"
+              v-for="cred in testCredentials"
               :key="cred.email"
               @click="fillCredentials(cred)"
-              class="text-left px-2 py-1.5 rounded text-xs bg-blue-50 hover:bg-primary-50 hover:text-primary-700 transition-colors border border-blue-100"
+              class="text-left px-2 py-1.5 rounded text-xs transition-colors border"
+              :class="cred.allowed
+                ? 'bg-green-50 border-green-100 hover:bg-green-100 hover:text-green-800'
+                : 'bg-amber-50 border-amber-100 hover:bg-amber-100 hover:text-amber-900'"
             >
-              <span class="font-medium block">{{ cred.role }}</span>
+              <span class="font-medium block">
+                {{ cred.role }} <span :class="cred.allowed ? 'text-green-700' : 'text-amber-800'">({{ cred.allowed ? 'Allowed' : 'Denied' }})</span>
+              </span>
               <span class="text-gray-400 truncate block">{{ cred.email }}</span>
-            </button>
-          </div>
-          <p class="text-xs text-gray-500 font-medium mb-2">MDV Health (password: MDVH@1234)</p>
-          <div class="grid grid-cols-2 gap-1 mb-3">
-            <button
-              v-for="cred in mdvCredentials"
-              :key="cred.email"
-              @click="fillCredentials(cred)"
-              class="text-left px-2 py-1.5 rounded text-xs bg-green-50 hover:bg-green-100 hover:text-green-800 transition-colors border border-green-100"
-            >
-              <span class="font-medium block">{{ cred.role }}</span>
-              <span class="text-gray-400 truncate block">{{ cred.email }}</span>
-            </button>
-          </div>
-          <p class="text-xs text-gray-500 font-medium mb-2">TPA (password: TPA@1234)</p>
-          <div class="grid grid-cols-1 gap-1">
-            <button
-              @click="fillCredentials({ email: 'tpa@tpaadmin.co.za', password: 'TPA@1234' })"
-              class="text-left px-2 py-1.5 rounded text-xs bg-purple-50 hover:bg-purple-100 hover:text-purple-800 transition-colors border border-purple-100"
-            >
-              <span class="font-medium block">TPA Admin (multi-scheme)</span>
-              <span class="text-gray-400 truncate block">tpa@tpaadmin.co.za</span>
+              <span v-if="cred.note" class="text-gray-500 block mt-0.5">{{ cred.note }}</span>
             </button>
           </div>
         </div>
@@ -182,18 +166,18 @@ const showPassword = ref(false)
 const step = ref('login')       // 'login' | 'picker'
 const pickerSchemes = ref([])
 
-const dhmsCredentials = [
-  { role: 'Super Admin', email: 'superadmin@demohealth.co.za', password: 'DHMS@1234' },
-  { role: 'Scheme Admin', email: 'schemeadmin@demohealth.co.za', password: 'DHMS@1234' },
-  { role: 'Claims', email: 'claimsprocessor@demohealth.co.za', password: 'DHMS@1234' },
-  { role: 'Auth Officer', email: 'authorisationofficer@demohealth.co.za', password: 'DHMS@1234' },
-]
-
-const mdvCredentials = [
-  { role: 'Super Admin', email: 'superadmin@mdvhealth.co.za', password: 'MDVH@1234' },
-  { role: 'Scheme Admin', email: 'schemeadmin@mdvhealth.co.za', password: 'MDVH@1234' },
-  { role: 'Claims', email: 'claimsprocessor@mdvhealth.co.za', password: 'MDVH@1234' },
-  { role: 'Auth Officer', email: 'authorisationofficer@mdvhealth.co.za', password: 'MDVH@1234' },
+const testCredentials = [
+  { role: 'Super Admin', email: 'super_admin@demoscheme.co.za', password: 'admin123', allowed: true },
+  { role: 'Scheme Admin', email: 'scheme_admin@demoscheme.co.za', password: 'admin123', allowed: true },
+  { role: 'Disputes Officer', email: 'disputes_officer@demoscheme.co.za', password: 'admin123', allowed: true },
+  { role: 'Claims Officer', email: 'claims_officer@demoscheme.co.za', password: 'admin123', allowed: false },
+  {
+    role: 'Cross-Scheme Admin',
+    email: 'cross_scheme_admin@demoscheme.co.za',
+    password: 'admin123',
+    allowed: false,
+    note: 'Primary-scheme dispute detail should return 404',
+  },
 ]
 
 function fillCredentials(cred) {
