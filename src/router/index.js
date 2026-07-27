@@ -9,6 +9,18 @@ const routes = [
     meta: { requiresGuest: true },
   },
   {
+    path: '/password-reset-request',
+    name: 'PasswordResetRequest',
+    component: () => import('@/views/PasswordResetRequestView.vue'),
+    meta: { requiresGuest: true },
+  },
+  {
+    path: '/password-reset',
+    name: 'PasswordReset',
+    component: () => import('@/views/PasswordResetView.vue'),
+    meta: { requiresGuest: true },
+  },
+  {
     path: '/',
     component: () => import('@/components/AppShell.vue'),
     meta: { requiresAuth: true },
@@ -102,6 +114,18 @@ const routes = [
         path: 'disputes',
         name: 'Disputes',
         component: () => import('@/views/DisputesView.vue'),
+      },
+      {
+        path: 'recovery-cases',
+        name: 'RecoveryCases',
+        component: () => import('@/views/RecoveryCasesListView.vue'),
+        meta: { roles: ['super_admin', 'scheme_admin', 'claims_processor', 'finance_officer'] },
+      },
+      {
+        path: 'recovery-cases/:id',
+        name: 'RecoveryCaseDetail',
+        component: () => import('@/views/RecoveryCaseDetailView.vue'),
+        meta: { roles: ['super_admin', 'scheme_admin', 'claims_processor', 'finance_officer'] },
       },
       // ── Underwriting ─────────────────────────────────────────────────────
       {
