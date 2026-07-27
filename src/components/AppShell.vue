@@ -187,6 +187,7 @@ const GovernanceIcon = { template: `<svg fill="none" viewBox="0 0 24 24" stroke=
 const EmployersIcon = { template: `<svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" /></svg>` }
 const IntermediariesIcon = { template: `<svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" /></svg>` }
 const UsersIcon = { template: `<svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a3 3 0 11-6 0 3 3 0 016 0z" /></svg>` }
+const RecoveryIcon = { template: `<svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.001 0 01-15.357-2m15.357 2H15" /></svg>` }
 
 const ALL_NAV_ITEMS = [
   { name: 'Dashboard', href: '/', icon: DashboardIcon, roles: [] },
@@ -196,6 +197,7 @@ const ALL_NAV_ITEMS = [
   { name: 'Claims', href: '/claims', icon: ClaimsIcon, roles: ['super_admin', 'scheme_admin', 'claims_processor'] },
   { name: 'Chronic', href: '/chronic', icon: ChronicIcon, roles: ['super_admin', 'scheme_admin', 'claims_processor', 'call_centre_agent'] },
   { name: 'Disputes', href: '/disputes', icon: DisputesIcon, roles: ['super_admin', 'scheme_admin', 'call_centre_agent'] },
+  { name: 'Recovery Cases', href: '/recovery-cases', icon: RecoveryIcon, roles: ['super_admin', 'scheme_admin', 'claims_processor', 'finance_officer'] },
   { name: 'Providers', href: '/providers', icon: ProvidersIcon, roles: ['super_admin', 'scheme_admin', 'claims_processor'] },
   { name: 'Call Centre', href: '/call-centre', icon: CallIcon, roles: ['super_admin', 'scheme_admin', 'call_centre_agent'] },
   { name: 'Finance', href: '/finance', icon: FinanceIcon, roles: ['super_admin', 'scheme_admin', 'finance_officer'] },
@@ -225,6 +227,7 @@ const PAGE_TITLES = {
   '/claims': 'Claims',
   '/chronic': 'Chronic Registrations',
   '/disputes': 'Disputes',
+  '/recovery-cases': 'Recovery Cases',
   '/underwriting': 'Underwriting',
   '/underwriting/new': 'New Underwriting Decision',
   '/underwriting/questionnaire': 'Enrollment Questionnaire',
@@ -268,6 +271,7 @@ const PAGE_TITLES = {
 const currentPageTitle = computed(() => {
   if (route.path.startsWith('/members/')) return 'Member Detail'
   if (route.path.startsWith('/users/')) return 'User Detail'
+  if (route.path.startsWith('/recovery-cases/')) return 'Recovery Case Detail'
   if (route.path.match(/^\/underwriting\/\d+$/)) return 'Underwriting Decision'
   return PAGE_TITLES[route.path] || 'Healthcare Admin'
 })
