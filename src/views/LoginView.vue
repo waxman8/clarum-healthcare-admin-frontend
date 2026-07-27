@@ -122,6 +122,12 @@
           </button>
         </form>
 
+        <div class="mt-4 text-right">
+          <router-link to="/password-reset-request" class="text-sm text-primary-600 hover:text-primary-800">
+            Forgot password?
+          </router-link>
+        </div>
+
         <!-- Demo Credentials -->
         <div class="mt-6 border-t border-gray-200 pt-4">
           <p class="text-xs text-gray-500 font-medium mb-2">Demo Health (password: DHMS@1234)</p>
