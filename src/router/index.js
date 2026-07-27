@@ -120,6 +120,11 @@ const routes = [
         component: () => import('@/views/UnderwritingQuestionnaireView.vue'),
       },
       {
+        path: 'underwriting/preview',
+        name: 'UnderwritingPreview',
+        component: () => import('@/views/UnderwritingPreviewView.vue'),
+      },
+      {
         path: 'underwriting/:id',
         name: 'UnderwritingDetail',
         component: () => import('@/views/UnderwritingDetailView.vue'),
