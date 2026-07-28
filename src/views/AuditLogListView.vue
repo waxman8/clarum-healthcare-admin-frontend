@@ -10,7 +10,7 @@
     </div>
 
     <!-- Filters -->
-    <div class="card p-4 grid grid-cols-1 md:grid-cols-3 lg:grid-cols-6 gap-4 items-end">
+    <div class="card p-4 grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-4 items-end">
       <div class="lg:col-span-1">
         <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1">Date From</label>
         <input v-model="filterDateFrom" type="date" class="form-input w-full" @change="handleFilterChange" />
@@ -39,16 +39,6 @@
           <option value="">All Types</option>
           <option v-for="type in entityTypes" :key="type" :value="type">{{ formatEntityType(type) }}</option>
         </select>
-      </div>
-      <div class="lg:col-span-1">
-        <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1">Entity ID</label>
-        <input
-          v-model="searchEntityId"
-          type="text"
-          placeholder="ID..."
-          class="form-input w-full"
-          @input="debounceSearch"
-        />
       </div>
     </div>
 
@@ -217,18 +207,8 @@ const filterDateTo = ref(new Date().toISOString().split('T')[0])
 const filterActor = ref('')
 const filterAction = ref('')
 const filterEntityType = ref('')
-const searchEntityId = ref('')
 
 const selectedItem = ref(null)
-
-let searchTimeout = null
-function debounceSearch() {
-  clearTimeout(searchTimeout)
-  searchTimeout = setTimeout(() => {
-    page.value = 1
-    load()
-  }, 300)
-}
 
 function handleFilterChange() {
   page.value = 1
@@ -245,8 +225,7 @@ async function load() {
       date_to: filterDateTo.value ? `${filterDateTo.value}T23:59:59Z` : undefined,
       actor_id: filterActor.value || undefined,
       action: filterAction.value || undefined,
-      entity_type: filterEntityType.value || undefined,
-      entity_id: searchEntityId.value || undefined
+      entity_type: filterEntityType.value || undefined
     }
 
     const { data } = await api.get('/audit-log', { params })
