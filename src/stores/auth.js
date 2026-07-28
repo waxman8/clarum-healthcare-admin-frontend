@@ -100,12 +100,18 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
-  function logout() {
-    user.value = null
-    preAuthToken.value = null
-    pendingSchemes.value = []
-    localStorage.removeItem('access_token')
-    localStorage.removeItem('refresh_token')
+  async function logout() {
+    try {
+      await api.post('/auth/logout')
+    } catch {
+      // Ignore errors on logout
+    } finally {
+      user.value = null
+      preAuthToken.value = null
+      pendingSchemes.value = []
+      localStorage.removeItem('access_token')
+      localStorage.removeItem('refresh_token')
+    }
   }
 
   async function init() {

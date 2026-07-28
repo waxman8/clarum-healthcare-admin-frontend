@@ -59,7 +59,7 @@
               <th class="px-5 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actor</th>
               <th class="px-5 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Action</th>
               <th class="px-5 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Entity Type</th>
-              <th class="px-5 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Entity ID</th>
+              <th class="px-5 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Field(s) Changed</th>
               <th class="px-5 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider"></th>
             </tr>
           </thead>
@@ -73,7 +73,7 @@
                 </span>
               </td>
               <td class="px-5 py-3 text-sm text-gray-600">{{ formatEntityType(item.entity_type) }}</td>
-              <td class="px-5 py-3 text-sm text-gray-600 font-mono">{{ item.entity_id || '—' }}</td>
+              <td class="px-5 py-3 text-sm text-gray-600 italic">{{ getChangedFields(item) }}</td>
               <td class="px-5 py-3 text-right">
                 <button @click="viewDetail(item)" class="text-primary-600 hover:text-primary-800 text-sm font-medium">
                   View
@@ -199,8 +199,8 @@ const pageSize = ref(25)
 const totalPages = computed(() => Math.ceil(total.value / pageSize.value))
 
 const users = ref([])
-const actions = ['CREATE', 'UPDATE', 'DELETE', 'TRANSITION', 'LOGIN', 'LOGOUT', 'ROLE_CHANGE', 'ACTIVATE', 'DEACTIVATE', 'RESET', 'ADJUDICATE', 'OVERRIDE', 'RESOLVE', 'DECIDE']
-const entityTypes = ['user', 'member', 'claim', 'authorisation', 'chronic_registration', 'dispute', 'recovery_case', 'provider', 'scheme_governance']
+const actions = ['CREATE', 'UPDATE', 'DELETE', 'TRANSITION', 'LOGIN', 'LOGOUT']
+const entityTypes = ref([])
 
 const filterDateFrom = ref(new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0])
 const filterDateTo = ref(new Date().toISOString().split('T')[0])
@@ -250,6 +250,15 @@ async function fetchUsers() {
     }
 }
 
+async function fetchEntityTypes() {
+    try {
+        const { data } = await api.get('/audit-log/entity-types')
+        entityTypes.value = data
+    } catch (e) {
+        console.error('Failed to fetch entity types:', e)
+    }
+}
+
 function viewDetail(item) {
     selectedItem.value = item
 }
@@ -262,6 +271,29 @@ function formatDateTime(val) {
 function formatEntityType(val) {
     if (!val) return '—'
     return val.split('_').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ')
+}
+
+function getChangedFields(item) {
+    if (item.action === 'CREATE') return 'All fields (Initial creation)'
+    if (item.action === 'DELETE') return 'All fields (Deletion)'
+    
+    // For UPDATE and others, try to extract keys from JSON
+    try {
+        const val = item.new_value || item.old_value
+        if (!val) return '—'
+        const obj = typeof val === 'string' ? JSON.parse(val) : val
+        const keys = Object.keys(obj).filter(k => !['id', 'created_at', 'updated_at', 'scheme_id'].includes(k))
+        if (keys.length === 0) return '—'
+        if (keys.length > 3) return `${keys.slice(0, 3).join(', ')} (+${keys.length - 3} more)`
+        return keys.join(', ')
+    } catch {
+        // Fallback to manual descriptions for legacy logs
+        if (item.action === 'NAME_CHANGE') return 'full_name'
+        if (item.action === 'ROLE_CHANGE') return 'role'
+        if (item.action === 'ACTIVATE' || item.action === 'DEACTIVATE') return 'is_active'
+        if (item.action === 'RESET') return 'password'
+        return '—'
+    }
 }
 
 function prettyJson(val) {
@@ -317,6 +349,7 @@ function nextPage() {
 
 onMounted(() => {
     fetchUsers()
+    fetchEntityTypes()
     load()
 })
 </script>

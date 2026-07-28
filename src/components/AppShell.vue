@@ -285,7 +285,7 @@ function isActive(href) {
 }
 
 async function handleLogout() {
-  authStore.logout()
+  await authStore.logout()
   router.push('/login')
 }
 </script>
