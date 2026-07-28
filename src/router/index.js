@@ -315,6 +315,12 @@ const routes = [
         component: () => import('@/views/UserDetailView.vue'),
         meta: { roles: ['super_admin'] },
       },
+      {
+        path: 'audit-log',
+        name: 'AuditLog',
+        component: () => import('@/views/AuditLogListView.vue'),
+        meta: { roles: ['super_admin', 'scheme_admin'] },
+      },
     ],
   },
 ]

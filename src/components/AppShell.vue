@@ -187,6 +187,7 @@ const GovernanceIcon = { template: `<svg fill="none" viewBox="0 0 24 24" stroke=
 const EmployersIcon = { template: `<svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" /></svg>` }
 const IntermediariesIcon = { template: `<svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" /></svg>` }
 const UsersIcon = { template: `<svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a3 3 0 11-6 0 3 3 0 016 0z" /></svg>` }
+const AuditIcon = { template: `<svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01m-.01 4h.01" /></svg>` }
 const RecoveryIcon = { template: `<svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.001 0 01-15.357-2m15.357 2H15" /></svg>` }
 
 const ALL_NAV_ITEMS = [
@@ -204,6 +205,7 @@ const ALL_NAV_ITEMS = [
   { name: 'Reports', href: '/reports', icon: ReportsIcon, roles: ['super_admin', 'scheme_admin', 'finance_officer'] },
   { name: 'Calculator', href: '/contribution-calculator', icon: CalculatorIcon, roles: [] },
   { name: 'Users', href: '/users', icon: UsersIcon, roles: ['super_admin'] },
+  { name: 'Audit Log', href: '/audit-log', icon: AuditIcon, roles: ['super_admin', 'scheme_admin'] },
   { name: 'Settings', href: '/settings', icon: SettingsIcon, roles: ['super_admin', 'scheme_admin'] },
   // ── Admin sections ──────────────────────────────────────────────────────
   { name: 'Admin', type: 'section', roles: ['super_admin', 'scheme_admin'] },
@@ -231,6 +233,7 @@ const PAGE_TITLES = {
   '/underwriting': 'Underwriting',
   '/underwriting/new': 'New Underwriting Decision',
   '/underwriting/questionnaire': 'Enrollment Questionnaire',
+  '/audit-log': 'Audit Log',
   '/providers': 'Providers',
   '/call-centre': 'Call Centre',
   '/finance': 'Finance',
