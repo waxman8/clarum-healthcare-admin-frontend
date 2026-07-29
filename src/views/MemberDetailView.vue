@@ -35,6 +35,7 @@
             {{ formatCents(nextCollection.amount_due_cents) }}/mo
           </span>
           <button @click="showStatusModal = true" class="btn-secondary text-sm">Change Status</button>
+          <router-link :to="`/members/${memberId}/consents`" class="btn-secondary text-sm">Manage Consent</router-link>
         </div>
       </div>
     </div>
