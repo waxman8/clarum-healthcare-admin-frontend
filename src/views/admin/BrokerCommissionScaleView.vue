@@ -204,6 +204,8 @@ async function save() {
   const payload = { ...form.value }
   if (payload.broker_id === '') payload.broker_id = null
   if (payload.effective_to === '') payload.effective_to = null
+  if (payload.commission_amount_cents === '') payload.commission_amount_cents = 0
+  if (payload.max_pmpm_cents === '') payload.max_pmpm_cents = 0
   
   try {
     if (editing.value) {
@@ -214,7 +216,11 @@ async function save() {
     showModal.value = false
     await load()
   } catch (e) {
-    formError.value = e.response?.data?.detail || 'Save failed'
+    if (e.response?.data?.detail && Array.isArray(e.response.data.detail)) {
+      formError.value = e.response.data.detail.map(d => `${d.loc.slice(-1)[0]}: ${d.msg}`).join(', ')
+    } else {
+      formError.value = e.response?.data?.detail || 'Save failed'
+    }
   } finally {
     saving.value = false
   }
