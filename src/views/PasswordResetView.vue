@@ -96,8 +96,8 @@ async function submitReset() {
       token: token.value,
       new_password: password.value,
     })
-    localStorage.setItem('access_token', response.data.access_token)
-    localStorage.setItem('refresh_token', response.data.refresh_token)
+    sessionStorage.setItem('access_token', response.data.access_token)
+    sessionStorage.setItem('refresh_token', response.data.refresh_token)
     router.push('/')
   } catch (err) {
     error.value = err.response?.data?.detail || 'Unable to reset password. Please try again.'

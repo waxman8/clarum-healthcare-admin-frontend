@@ -38,7 +38,7 @@ src/
 
 **Stores** — Composition API syntax (`defineStore('name', () => { ... })`). Auth store manages full lifecycle: login, scheme picker (TPA/multi-scheme), token refresh, logout. Branding store injects CSS vars on `:root`.
 
-**Routing** — all authenticated routes are lazy-loaded children of `/` (which renders `AppShell.vue`). Auth guard in `beforeEach` checks `localStorage.access_token` and inits auth store.
+**Routing** — all authenticated routes are lazy-loaded children of `/` (which renders `AppShell.vue`). Auth guard in `beforeEach` checks `sessionStorage.access_token` and inits auth store.
 
 ## Page Types
 
@@ -63,4 +63,4 @@ src/
 
 ## Auth & Multi-Scheme
 
-Tokens in `localStorage`, managed by auth store only. Axios interceptor attaches Bearer token; on 401 tries refresh, then redirects to `/login`. TPA users see a scheme picker at login (pre_auth_token flow) and can switch schemes after login via `switchScheme()`.
+Tokens in `sessionStorage`, managed by auth store only. Axios interceptor attaches Bearer token; on 401 tries refresh, then redirects to `/login`. TPA users see a scheme picker at login (pre_auth_token flow) and can switch schemes after login via `switchScheme()`.

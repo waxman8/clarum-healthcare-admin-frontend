@@ -333,7 +333,7 @@ const router = createRouter({
 router.beforeEach(async (to, from, next) => {
   const authStore = useAuthStore()
 
-  if (!authStore.user && localStorage.getItem('access_token')) {
+  if (!authStore.user && sessionStorage.getItem('access_token')) {
     await authStore.init()
   }
 
