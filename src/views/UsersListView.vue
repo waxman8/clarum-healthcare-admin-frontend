@@ -37,6 +37,7 @@
           <option value="authorisation_officer">Auth Officer</option>
           <option value="finance_officer">Finance Officer</option>
           <option value="call_centre_agent">Call Centre Agent</option>
+          <option value="information_officer">Information Officer</option>
         </select>
       </div>
       <div>
@@ -166,6 +167,7 @@
                 <option value="authorisation_officer">Auth Officer</option>
                 <option value="finance_officer">Finance Officer</option>
                 <option value="call_centre_agent">Call Centre Agent</option>
+                <option value="information_officer">Information Officer</option>
               </select>
             </div>
             <div class="p-3 bg-blue-50 border border-blue-200 rounded-md text-sm text-blue-800">
@@ -275,7 +277,8 @@ function formatRole(role) {
     claims_processor: 'Claims Processor',
     authorisation_officer: 'Auth Officer',
     finance_officer: 'Finance Officer',
-    call_centre_agent: 'Call Centre Agent'
+    call_centre_agent: 'Call Centre Agent',
+    information_officer: 'Information Officer'
   }
   return map[role] || role
 }

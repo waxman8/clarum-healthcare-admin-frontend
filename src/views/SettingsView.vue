@@ -138,6 +138,7 @@ const ROLE_LABELS = {
   authorisation_officer: 'Authorisation Officer',
   finance_officer: 'Finance Officer',
   call_centre_agent: 'Call Centre Agent',
+  information_officer: 'Information Officer',
 }
 
 const roleLabel = computed(() => ROLE_LABELS[authStore.user?.role] || authStore.user?.role)
