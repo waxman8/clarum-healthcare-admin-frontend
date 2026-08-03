@@ -13,6 +13,10 @@ export const useAuthStore = defineStore('auth', () => {
   const pendingSchemes = ref([])
   const preAuthToken = ref(null)
 
+  // MFA state — held between password-OK and challenge-OK
+  const mfaPending = ref(false)
+  const preMfaToken = ref(null)
+
   const isAuthenticated = computed(() => !!user.value)
   const userRole = computed(() => user.value?.role)
   const isMultiScheme = computed(() => (user.value?.available_schemes?.length ?? 0) > 1)
@@ -28,6 +32,13 @@ export const useAuthStore = defineStore('auth', () => {
       const response = await axios.post('/api/v1/auth/login', formData, {
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       })
+
+      // MFA gate — backend returns mfa_required before issuing full tokens
+      if (response.data.mfa_required) {
+        mfaPending.value = true
+        preMfaToken.value = response.data.pre_auth_mfa_token
+        return { requiresMfa: true }
+      }
 
       if (response.data.requires_scheme_selection) {
         pendingSchemes.value = response.data.schemes
@@ -46,6 +57,64 @@ export const useAuthStore = defineStore('auth', () => {
     } finally {
       loading.value = false
     }
+  }
+
+  async function mfaChallenge(code) {
+    loading.value = true
+    error.value = null
+    try {
+      const response = await axios.post(
+        '/api/v1/auth/mfa/challenge',
+        { code },
+        { headers: { Authorization: `Bearer ${preMfaToken.value}` } },
+      )
+
+      const data = response.data
+
+      // Multi-scheme user after MFA — go through scheme picker
+      if (data.requires_scheme_selection) {
+        pendingSchemes.value = data.schemes
+        preAuthToken.value = data.pre_auth_token
+        mfaPending.value = false
+        preMfaToken.value = null
+        return { requiresSchemeSelection: true, schemes: data.schemes }
+      }
+
+      localStorage.setItem('access_token', data.access_token)
+      localStorage.setItem('refresh_token', data.refresh_token)
+      mfaPending.value = false
+      preMfaToken.value = null
+      await fetchMe()
+      return true
+    } catch (err) {
+      error.value = err.response?.data?.detail || 'MFA verification failed'
+      return false
+    } finally {
+      loading.value = false
+    }
+  }
+
+  async function mfaSetup() {
+    const response = await api.post('/auth/mfa/setup')
+    return response.data  // { otpauth_url, secret }
+  }
+
+  async function mfaVerify(secret, code) {
+    const response = await api.post('/auth/mfa/verify', { secret, code })
+    // Refresh user so mfa_enabled reflects the new state
+    await fetchMe()
+    return response.data  // { enabled, recovery_codes }
+  }
+
+  async function mfaDisable(password, code) {
+    const response = await api.post('/auth/mfa/disable', { password, code })
+    await fetchMe()
+    return response.data
+  }
+
+  async function regenerateRecoveryCodes() {
+    const response = await api.post('/auth/mfa/recovery-codes/regenerate')
+    return response.data  // { recovery_codes }
   }
 
   async function selectScheme(schemeId) {
@@ -104,6 +173,8 @@ export const useAuthStore = defineStore('auth', () => {
     user.value = null
     preAuthToken.value = null
     pendingSchemes.value = []
+    mfaPending.value = false
+    preMfaToken.value = null
     localStorage.removeItem('access_token')
     localStorage.removeItem('refresh_token')
   }
@@ -124,6 +195,8 @@ export const useAuthStore = defineStore('auth', () => {
   return {
     user, loading, error, isAuthenticated, userRole, isMultiScheme,
     pendingSchemes, preAuthToken,
+    mfaPending, preMfaToken,
     login, selectScheme, switchScheme, logout, init, fetchMe, canAccess,
+    mfaChallenge, mfaSetup, mfaVerify, mfaDisable, regenerateRecoveryCodes,
   }
 })

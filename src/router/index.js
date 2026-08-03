@@ -320,6 +320,11 @@ const routes = [
         component: () => import('@/views/UserDetailView.vue'),
         meta: { roles: ['super_admin'] },
       },
+      {
+        path: 'account-security',
+        name: 'AccountSecurity',
+        component: () => import('@/views/AccountSecurityView.vue'),
+      },
     ],
   },
 ]
