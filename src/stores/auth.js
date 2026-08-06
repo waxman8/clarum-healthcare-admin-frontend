@@ -80,8 +80,8 @@ export const useAuthStore = defineStore('auth', () => {
         return { requiresSchemeSelection: true, schemes: data.schemes }
       }
 
-      localStorage.setItem('access_token', data.access_token)
-      localStorage.setItem('refresh_token', data.refresh_token)
+      sessionStorage.setItem('access_token', data.access_token)
+      sessionStorage.setItem('refresh_token', data.refresh_token)
       mfaPending.value = false
       preMfaToken.value = null
       await fetchMe()
@@ -177,6 +177,8 @@ export const useAuthStore = defineStore('auth', () => {
     preMfaToken.value = null
     localStorage.removeItem('access_token')
     localStorage.removeItem('refresh_token')
+    sessionStorage.removeItem('access_token')
+    sessionStorage.removeItem('refresh_token')
   }
 
   async function init() {
