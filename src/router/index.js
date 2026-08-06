@@ -46,6 +46,11 @@ const routes = [
         component: () => import('@/views/DependantDetailView.vue'),
       },
       {
+        path: 'members/:id/consents',
+        name: 'MemberConsents',
+        component: () => import('@/views/MemberConsentsView.vue'),
+      },
+      {
         path: 'authorisations',
         name: 'Authorisations',
         component: () => import('@/views/AuthorisationsView.vue'),
@@ -320,6 +325,9 @@ const routes = [
         name: 'AuditLog',
         component: () => import('@/views/AuditLogListView.vue'),
         meta: { roles: ['super_admin', 'scheme_admin'] },
+        path: 'account-security',
+        name: 'AccountSecurity',
+        component: () => import('@/views/AccountSecurityView.vue'),
       },
     ],
   },
