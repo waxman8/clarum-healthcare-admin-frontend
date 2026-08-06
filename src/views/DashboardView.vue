@@ -122,12 +122,12 @@ import { ref, computed, onMounted } from 'vue'
 import { Line, Doughnut } from 'vue-chartjs'
 import {
   Chart as ChartJS, CategoryScale, LinearScale, PointElement,
-  LineElement, Title, Tooltip, Legend, ArcElement
+  LineElement, Title, Tooltip, Legend, ArcElement, Filler
 } from 'chart.js'
 import api, { formatCents, formatDate } from '@/utils/api'
 import DashboardKpiCard from '@/components/DashboardKpiCard.vue'
 
-ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Title, Tooltip, Legend, ArcElement)
+ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Title, Tooltip, Legend, ArcElement, Filler)
 
 const stats = ref(null)
 const chartsLoading = ref(true)
