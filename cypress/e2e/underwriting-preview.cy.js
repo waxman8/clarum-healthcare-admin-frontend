@@ -2,8 +2,8 @@ describe('Underwriting preview calculator', () => {
   beforeEach(() => {
     cy.visit('/underwriting/preview', {
       onBeforeLoad(win) {
-        win.localStorage.setItem('access_token', 'test-token')
-        win.localStorage.setItem('refresh_token', 'test-refresh-token')
+        win.sessionStorage.setItem('access_token', 'test-token')
+        win.sessionStorage.setItem('refresh_token', 'test-refresh-token')
       },
     })
 

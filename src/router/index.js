@@ -321,6 +321,12 @@ const routes = [
         meta: { roles: ['super_admin'] },
       },
       {
+        path: 'audit-log',
+        name: 'AuditLog',
+        component: () => import('@/views/AuditLogListView.vue'),
+        meta: { roles: ['super_admin', 'scheme_admin'] },
+      },
+      {
         path: 'account-security',
         name: 'AccountSecurity',
         component: () => import('@/views/AccountSecurityView.vue'),
@@ -337,7 +343,7 @@ const router = createRouter({
 router.beforeEach(async (to, from, next) => {
   const authStore = useAuthStore()
 
-  if (!authStore.user && localStorage.getItem('access_token')) {
+  if (!authStore.user && sessionStorage.getItem('access_token')) {
     await authStore.init()
   }
 
