@@ -193,8 +193,8 @@ const dhmsCredentials = [
   { role: 'Scheme Admin', email: 'schemeadmin@demohealth.co.za', password: 'DHMS@1234' },
   { role: 'Claims', email: 'claimsprocessor@demohealth.co.za', password: 'DHMS@1234' },
   { role: 'Auth Officer', email: 'authorisationofficer@demohealth.co.za', password: 'DHMS@1234' },
-  { role: 'Call Centre', email: 'callcentreagent@demohealth.co.za', password: 'DHMS@1234' },
-  { role: 'Info Officer', email: 'informationofficer@demohealth.co.za', password: 'DHMS@1234' },
+  { role: 'Call Centre', email: 'callcentre@demohealth.co.za', password: 'DHMS@1234' },
+  { role: 'Info Officer', email: 'infoofficer@demohealth.co.za', password: 'DHMS@1234' },
 ]
 
 const mdvCredentials = [
@@ -202,8 +202,8 @@ const mdvCredentials = [
   { role: 'Scheme Admin', email: 'schemeadmin@mdvhealth.co.za', password: 'MDVH@1234' },
   { role: 'Claims', email: 'claimsprocessor@mdvhealth.co.za', password: 'MDVH@1234' },
   { role: 'Auth Officer', email: 'authorisationofficer@mdvhealth.co.za', password: 'MDVH@1234' },
-  { role: 'Call Centre', email: 'callcentreagent@mdvhealth.co.za', password: 'MDVH@1234' },
-  { role: 'Info Officer', email: 'informationofficer@mdvhealth.co.za', password: 'MDVH@1234' },
+  { role: 'Call Centre', email: 'callcentre@mdvhealth.co.za', password: 'MDVH@1234' },
+  { role: 'Info Officer', email: 'infoofficer@mdvhealth.co.za', password: 'MDVH@1234' },
 ]
 
 function fillCredentials(cred) {

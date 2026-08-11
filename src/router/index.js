@@ -272,6 +272,11 @@ const routes = [
         name: 'DisciplineCodes',
         component: () => import('@/views/DisciplineCodesView.vue'),
       },
+      {
+        path: 'reference-data/termination-reasons',
+        name: 'TerminationReasons',
+        component: () => import('@/views/TerminationReasonsView.vue'),
+      },
       // ── Plan Configuration ───────────────────────────────────────────────
       {
         path: 'plan-config',
