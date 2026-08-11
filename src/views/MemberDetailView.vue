@@ -35,6 +35,7 @@
             {{ formatCents(nextCollection.amount_due_cents) }}/mo
           </span>
           <button @click="showStatusModal = true" class="btn-secondary text-sm">Change Status</button>
+          <router-link :to="`/members/${memberId}/consents`" class="btn-secondary text-sm">Manage Consent</router-link>
         </div>
       </div>
     </div>
@@ -485,6 +486,101 @@
         </div>
       </div>
 
+      <!-- Communication Preferences Tab -->
+      <div v-else-if="activeTab === 'communication'" class="p-6 space-y-5">
+        <div class="flex items-start justify-between gap-4">
+          <div>
+            <h3 class="text-sm font-semibold text-gray-700">Communication Preferences</h3>
+            <p class="text-sm text-gray-500 mt-1">Manage how this member receives billing, wellness, and general communications.</p>
+          </div>
+          <div v-if="canEditCommunicationPreferences" class="flex items-center gap-3">
+            <button @click="resetCommunicationPreferences" class="btn-secondary text-sm" :disabled="loadingPrefs || savingPrefs">Reset</button>
+            <button @click="saveCommunicationPreferences" class="btn-primary text-sm" :disabled="loadingPrefs || savingPrefs">
+              {{ savingPrefs ? 'Saving...' : 'Save Preferences' }}
+            </button>
+          </div>
+        </div>
+
+        <div v-if="loadingPrefs" class="text-center py-8 text-gray-400 text-sm">Loading communication preferences...</div>
+        <div v-else class="overflow-x-auto">
+          <table class="min-w-full divide-y divide-gray-200 border border-gray-200 rounded-lg overflow-hidden">
+            <thead class="bg-gray-50">
+              <tr>
+                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Category</th>
+                <th v-for="channel in communicationChannels" :key="channel" class="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  {{ channel }}
+                </th>
+              </tr>
+            </thead>
+            <tbody class="bg-white divide-y divide-gray-100">
+              <tr v-for="category in communicationCategories" :key="category">
+                <td class="px-4 py-3 text-sm font-medium text-gray-900">{{ formatPreferenceLabel(category) }}</td>
+                <td v-for="channel in communicationChannels" :key="`${category}-${channel}`" class="px-4 py-3 text-center">
+                  <label class="inline-flex items-center justify-center" :class="{ 'cursor-pointer': canEditCommunicationPreferences, 'cursor-default': !canEditCommunicationPreferences }">
+                    <input
+                      :checked="isPreferenceOptedIn(channel, category)"
+                      type="checkbox"
+                      class="sr-only peer"
+                      :disabled="!canEditCommunicationPreferences"
+                      @change="toggleCommunicationPreference(channel, category, $event.target.checked)"
+                    />
+                    <div
+                      class="relative w-11 h-6 rounded-full transition-colors"
+                      :class="isPreferenceOptedIn(channel, category) ? 'bg-primary-600' : 'bg-gray-300'"
+                    >
+                      <span
+                        class="absolute top-0.5 left-0.5 h-5 w-5 rounded-full bg-white transition-transform"
+                        :class="isPreferenceOptedIn(channel, category) ? 'translate-x-5' : 'translate-x-0'"
+                      ></span>
+                    </div>
+                  </label>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p v-if="prefsError" class="text-sm text-red-600">{{ prefsError }}</p>
+        <p v-else-if="!canEditCommunicationPreferences" class="text-sm text-gray-500">Only admins can edit these preferences.</p>
+      </div>
+
+      <!-- Death Benefits Tab -->
+      <div v-else-if="activeTab === 'death_benefits'" class="p-6">
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-sm font-semibold text-gray-700">Beneficiary Nominations</h3>
+          <button v-if="canManageNominees" @click="startNominateBeneficiary" :disabled="isTerminated" class="btn-primary text-sm" :title="isTerminated ? 'Cannot nominate for terminated members' : ''">Nominate Beneficiary</button>
+        </div>
+        <div v-if="!nominees.length" class="text-center py-8 text-gray-400 text-sm">No beneficiaries nominated</div>
+        <div v-else class="space-y-4">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div v-for="nominee in nominees" :key="nominee.id" class="border border-gray-200 rounded-lg p-4 bg-gray-50">
+              <div class="flex justify-between items-start">
+                <div>
+                  <p class="text-sm font-bold text-gray-900">{{ nominee.full_name }}</p>
+                  <p class="text-xs text-gray-500 capitalize">{{ nominee.relationship.toLowerCase() }}</p>
+                  <p class="text-xs font-mono mt-1 text-gray-600 flex items-center">
+                    {{ revealedIdNumbers.has(nominee.id) ? nominee.id_number : maskIdNumber(nominee.id_number) }}
+                    <button @click="toggleIdReveal(nominee.id)" class="ml-2 text-primary-600 hover:text-primary-800">
+                      <svg v-if="!revealedIdNumbers.has(nominee.id)" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg>
+                      <svg v-else class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l18 18" /></svg>
+                    </button>
+                  </p>
+                </div>
+                <div class="text-right">
+                  <span class="text-lg font-bold text-primary-600">{{ nominee.allocation_pct }}%</span>
+                  <p class="text-[10px] text-gray-400 uppercase tracking-wider">Allocation</p>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="mt-4 pt-4 border-t border-gray-100 flex justify-end">
+            <p class="text-sm font-medium text-gray-700">
+              Total Allocation: <span :class="nominees.reduce((s, n) => s + n.allocation_pct, 0) === 100 ? 'text-green-600' : 'text-red-600'">{{ nominees.reduce((s, n) => s + n.allocation_pct, 0) }}%</span>
+            </p>
+          </div>
+        </div>
+      </div>
+
       <!-- History Tab -->
       <div v-else-if="activeTab === 'history'" class="p-6">
         <div v-if="!history.length" class="text-center py-8 text-gray-400 text-sm">No status history</div>
@@ -648,6 +744,74 @@
         </form>
       </div>
     </div>
+
+    <!-- Nominate Beneficiary Modal -->
+    <div v-if="showNomineeModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+      <div class="bg-white rounded-xl shadow-2xl w-full max-w-2xl p-6 max-h-[90vh] overflow-y-auto">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h3 class="text-lg font-semibold text-gray-900">Nominate Beneficiary</h3>
+            <p class="text-sm text-gray-500">nominees for savings and death benefits</p>
+          </div>
+          <button @click="showNomineeModal = false" class="text-gray-400 hover:text-gray-600">
+            <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+          </button>
+        </div>
+
+        <div class="space-y-4">
+          <div v-for="(n, index) in tempNominees" :key="index" class="p-4 border border-gray-200 rounded-lg bg-gray-50 relative">
+            <button @click="removeTempNominee(index)" class="absolute top-2 right-2 text-gray-400 hover:text-red-500">
+              <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+            </button>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label class="form-label">Full Name *</label>
+                <input v-model="n.full_name" type="text" required class="form-input" />
+              </div>
+              <div>
+                <label class="form-label">ID / Passport Number *</label>
+                <input v-model="n.id_number" type="text" required class="form-input font-mono" />
+              </div>
+              <div>
+                <label class="form-label">Relationship *</label>
+                <select v-model="n.relationship" required class="form-input">
+                  <option value="SPOUSE">Spouse</option>
+                  <option value="CHILD">Child</option>
+                  <option value="PARENT">Parent</option>
+                  <option value="SIBLING">Sibling</option>
+                  <option value="OTHER">Other</option>
+                </select>
+              </div>
+              <div>
+                <label class="form-label">Allocation (%) *</label>
+                <input v-model.number="n.allocation_pct" type="number" min="0" max="100" required class="form-input" />
+              </div>
+            </div>
+          </div>
+
+          <button v-if="tempNominees.length < 4" @click="addTempNominee" type="button" class="w-full py-2 border-2 border-dashed border-gray-300 rounded-lg text-gray-500 hover:border-primary-400 hover:text-primary-600 transition-colors flex items-center justify-center space-x-2">
+            <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" /></svg>
+            <span>Add Nominee</span>
+          </button>
+
+          <div class="flex items-center justify-between pt-4 border-t border-gray-200">
+            <div>
+              <p class="text-sm font-medium" :class="tempNomineesTotal === 100 ? 'text-green-600' : 'text-orange-600'">
+                Running Total: {{ tempNomineesTotal }}%
+                <span v-if="tempNomineesTotal !== 100" class="text-xs font-normal ml-1">(Must be 100%)</span>
+              </p>
+            </div>
+            <div class="flex space-x-3">
+              <button @click="showNomineeModal = false" class="btn-secondary">Cancel</button>
+              <button @click="submitNominees" :disabled="saving || (tempNomineesTotal !== 100 && tempNomineesTotal !== 0)" class="btn-primary">
+                {{ saving ? 'Saving...' : 'Save Nominations' }}
+              </button>
+            </div>
+          </div>
+          <p v-if="nomineeError" class="text-sm text-red-600 mt-2 text-right">{{ nomineeError }}</p>
+        </div>
+      </div>
+    </div>
   </div>
 </template>
 
@@ -655,14 +819,17 @@
 import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import api, { formatDate, formatCents } from '@/utils/api'
+import { useAuthStore } from '@/stores/auth'
 
 const route = useRoute()
 const router = useRouter()
+const authStore = useAuthStore()
 const memberId = route.params.id
 
 const member = ref(null)
 const benefitBalances = ref([])
 const cdlRegistrations = ref([])
+const nominees = ref([])
 const loading = ref(true)
 const dependants = ref([])
 const benefits = ref([])
@@ -676,6 +843,10 @@ const contributionYear = ref(new Date().getFullYear())
 const contributionLoading = ref(false)
 const activeTab = ref('profile')
 const editMode = ref(false)
+const showNomineeModal = ref(false)
+const tempNominees = ref([])
+const nomineeError = ref('')
+const revealedIdNumbers = ref(new Set())
 const editData = ref({})
 const saving = ref(false)
 const showStatusModal = ref(false)
@@ -690,6 +861,14 @@ const showEndEmployerModal = ref(false)
 const endingEmployer = ref(null)
 const newEmployer = ref({ employer_group_id: '', effective_date: '', notes: '' })
 const endEmployerData = ref({ end_date: '', employment_status: 'RESIGNED', termination_reason: '' })
+const communicationPreferences = ref([])
+const originalCommunicationPreferences = ref([])
+const loadingPrefs = ref(false)
+const savingPrefs = ref(false)
+const prefsError = ref('')
+
+const communicationChannels = ['SMS', 'EMAIL', 'POST']
+const communicationCategories = ['BILLING', 'WELLNESS', 'GENERAL']
 
 const tabs = [
   { key: 'profile', label: 'Profile' },
@@ -697,11 +876,13 @@ const tabs = [
   { key: 'underwriting', label: 'Underwriting' },
   { key: 'dependants', label: 'Dependants' },
   { key: 'benefits', label: 'Benefits' },
+  { key: 'communication', label: 'Communication Preferences' },
   { key: 'balance', label: 'Live Balance' },
   { key: 'contributions', label: 'Contributions' },
   { key: 'cdl', label: 'CDL' },
   { key: 'claims', label: 'Claims' },
   { key: 'authorisations', label: 'Authorisations' },
+  { key: 'death_benefits', label: 'Death Benefits' },
   { key: 'history', label: 'History' },
 ]
 
@@ -738,6 +919,9 @@ async function loadTabData(key) {
         const bRes = await api.get(`/members/${memberId}/benefits`)
         benefits.value = bRes.data
         break
+      case 'communication':
+        await loadCommunicationPreferences()
+        break
       case 'balance':
         const balRes = await api.get(`/members/${memberId}/benefit-balance`).catch(() => ({ data: [] }))
         benefitBalances.value = balRes.data
@@ -756,6 +940,9 @@ async function loadTabData(key) {
       case 'authorisations':
         const aRes = await api.get('/authorisations', { params: { member_id: memberId, page_size: 10 } })
         memberAuths.value = aRes.data.items
+        break
+      case 'death_benefits':
+        await loadNominees()
         break
       case 'history':
         await loadHistory()
@@ -799,9 +986,80 @@ const initials = computed(() => {
   return `${member.value.first_name[0]}${member.value.surname[0]}`.toUpperCase()
 })
 
+const canEditCommunicationPreferences = computed(() => {
+  return ['super_admin', 'scheme_admin'].includes(authStore.user?.role)
+})
+
+const isTerminated = computed(() => {
+  return ['cancelled', 'lapsed'].includes(member.value?.status)
+})
+
+const canManageNominees = computed(() => {
+  return ['super_admin', 'scheme_admin', 'call_centre_agent'].includes(authStore.user?.role)
+})
+
 function usagePercent(benefit) {
   if (!benefit.limit_value) return 0
   return Math.round(benefit.applied_value / benefit.limit_value * 100)
+}
+
+function formatPreferenceLabel(value) {
+  return value.toLowerCase().replace(/_/g, ' ').replace(/\b\w/g, (letter) => letter.toUpperCase())
+}
+
+function clonePreferences(preferences) {
+  return preferences.map((pref) => ({ ...pref }))
+}
+
+function isPreferenceOptedIn(channel, category) {
+  const pref = communicationPreferences.value.find((item) => item.channel === channel && item.category === category)
+  return pref ? pref.is_opted_in : false
+}
+
+function toggleCommunicationPreference(channel, category, checked) {
+  const pref = communicationPreferences.value.find((item) => item.channel === channel && item.category === category)
+  if (pref) {
+    pref.is_opted_in = checked
+  }
+}
+
+function resetCommunicationPreferences() {
+  communicationPreferences.value = clonePreferences(originalCommunicationPreferences.value)
+  prefsError.value = ''
+}
+
+async function loadCommunicationPreferences() {
+  loadingPrefs.value = true
+  prefsError.value = ''
+  try {
+    const response = await api.get(`/members/${memberId}/communication-preferences`)
+    communicationPreferences.value = clonePreferences(response.data.preferences)
+    originalCommunicationPreferences.value = clonePreferences(response.data.preferences)
+  } catch (e) {
+    prefsError.value = e.response?.data?.detail || 'Failed to load communication preferences'
+  } finally {
+    loadingPrefs.value = false
+  }
+}
+
+async function saveCommunicationPreferences() {
+  savingPrefs.value = true
+  prefsError.value = ''
+  try {
+    const response = await api.put(`/members/${memberId}/communication-preferences`, {
+      preferences: communicationPreferences.value.map((pref) => ({
+        channel: pref.channel,
+        category: pref.category,
+        is_opted_in: pref.is_opted_in,
+      })),
+    })
+    communicationPreferences.value = clonePreferences(response.data.preferences)
+    originalCommunicationPreferences.value = clonePreferences(response.data.preferences)
+  } catch (e) {
+    prefsError.value = e.response?.data?.detail || 'Failed to save communication preferences'
+  } finally {
+    savingPrefs.value = false
+  }
 }
 
 function startEdit() {
@@ -914,6 +1172,74 @@ async function loadHistory() {
   history.value = r.data
 }
 
+async function loadNominees() {
+  try {
+    const res = await api.get('/beneficiary-nomination', { params: { member_id: memberId } })
+    nominees.value = res.data
+  } catch (e) {
+    console.error('Failed to load nominees:', e)
+  }
+}
+
+function startNominateBeneficiary() {
+  tempNominees.value = nominees.value.map(n => ({ ...n }))
+  // Ensure we have at least one empty nominee if list is empty
+  if (tempNominees.value.length === 0) {
+    tempNominees.value.push({ full_name: '', id_number: '', relationship: 'OTHER', allocation_pct: 0, member_id: parseInt(memberId) })
+  }
+  nomineeError.value = ''
+  showNomineeModal.value = true
+}
+
+function addTempNominee() {
+  if (tempNominees.value.length < 4) {
+    tempNominees.value.push({ full_name: '', id_number: '', relationship: 'OTHER', allocation_pct: 0, member_id: parseInt(memberId) })
+  }
+}
+
+function removeTempNominee(index) {
+  tempNominees.value.splice(index, 1)
+}
+
+const tempNomineesTotal = computed(() => {
+  return tempNominees.value.reduce((sum, n) => sum + (parseInt(n.allocation_pct) || 0), 0)
+})
+
+async function submitNominees() {
+  if (tempNomineesTotal.value !== 100 && tempNomineesTotal.value !== 0) {
+    nomineeError.value = 'Total allocation must be exactly 100% (or 0% if removing all).'
+    return
+  }
+
+  saving.value = true
+  nomineeError.value = ''
+  try {
+    // Filter out empty rows if any (though we should probably validate they are filled if percentage > 0)
+    const payload = tempNominees.value.filter(n => n.full_name && n.id_number)
+    
+    await api.put(`/beneficiary-nomination/sync/${memberId}`, payload)
+    await loadNominees()
+    showNomineeModal.value = false
+  } catch (e) {
+    nomineeError.value = e.response?.data?.detail || 'Failed to save nominees'
+  } finally {
+    saving.value = false
+  }
+}
+
+function toggleIdReveal(id) {
+  if (revealedIdNumbers.value.has(id)) {
+    revealedIdNumbers.value.delete(id)
+  } else {
+    revealedIdNumbers.value.add(id)
+  }
+}
+
+function maskIdNumber(idNumber) {
+  if (!idNumber) return ''
+  return idNumber.substring(0, 2) + '*******' + idNumber.substring(idNumber.length - 4)
+}
+
 async function loadContributions(year) {
   contributionLoading.value = true
   try {
@@ -948,6 +1274,10 @@ onMounted(async () => {
   Promise.all([
     api.get(`/members/${memberId}/dependants`).then(r => { dependants.value = r.data }),
     api.get(`/members/${memberId}/benefits`).then(r => { benefits.value = r.data }),
+    api.get(`/members/${memberId}/communication-preferences`).then(r => {
+      communicationPreferences.value = clonePreferences(r.data.preferences)
+      originalCommunicationPreferences.value = clonePreferences(r.data.preferences)
+    }).catch(() => {}),
     api.get(`/members/${memberId}/history`).then(r => { history.value = r.data }),
     api.get('/claims', { params: { member_id: memberId, page_size: 10 } }).then(r => { memberClaims.value = r.data.items }),
     api.get('/authorisations', { params: { member_id: memberId, page_size: 10 } }).then(r => { memberAuths.value = r.data.items }),
@@ -955,6 +1285,7 @@ onMounted(async () => {
     api.get('/chronic-registrations', { params: { member_id: memberId, page_size: 20 } }).then(r => { cdlRegistrations.value = r.data.items || [] }).catch(() => {}),
     api.get(`/underwriting/members/${memberId}`).then(r => { underwritingDecision.value = r.data }).catch(() => {}),
     api.get(`/members/${memberId}/contributions`, { params: { year: contributionYear.value } }).then(r => { contributionMonths.value = r.data.months; nextCollection.value = r.data.next_collection }).catch(() => {}),
+    api.get('/beneficiary-nomination', { params: { member_id: memberId } }).then(r => { nominees.value = r.data }).catch(() => {}),
   ]).catch(() => {})
 })
 </script>

@@ -169,18 +169,19 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
-import { useRouter } from 'vue-router'
+import { ref, computed, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import api, { formatDate } from '@/utils/api'
 import MemberSearchInput from '@/components/MemberSearchInput.vue'
 
+const route = useRoute()
 const router = useRouter()
 const authStore = useAuthStore()
 const auths = ref([])
 const loading = ref(true)
 const total = ref(0)
-const activeFilter = ref('')
+const activeFilter = ref(typeof route.query.status === 'string' ? route.query.status : '')
 const showNewModal = ref(false)
 const submitting = ref(false)
 const newAuthError = ref('')
@@ -225,9 +226,18 @@ function openNewModal() {
 }
 
 function setFilter(val) {
-  activeFilter.value = val
-  loadAuths()
+  const query = val ? { status: val } : {}
+  router.replace({ path: '/authorisations', query })
 }
+
+watch(
+  () => route.query.status,
+  (status) => {
+    activeFilter.value = typeof status === 'string' ? status : ''
+    loadAuths()
+  },
+  { immediate: true }
+)
 
 function selectAuth(auth) {
   router.push(`/authorisations/${auth.id}`)
@@ -296,5 +306,4 @@ async function submitNewAuth() {
   }
 }
 
-onMounted(loadAuths)
 </script>

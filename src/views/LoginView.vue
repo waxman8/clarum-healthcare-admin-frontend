@@ -14,8 +14,16 @@
         <p class="mt-2 text-sm text-primary-300">Administration System</p>
       </div>
 
+      <!-- MFA Challenge (shown after password OK when user has TOTP enabled) -->
+      <div v-if="step === 'mfa'">
+        <MfaChallengeScreen
+          @success="handleMfaSuccess"
+          @back="step = 'login'"
+        />
+      </div>
+
       <!-- Scheme Picker (shown after credentials verified for multi-scheme users) -->
-      <div v-if="step === 'picker'" class="bg-white rounded-2xl shadow-2xl p-8">
+      <div v-else-if="step === 'picker'" class="bg-white rounded-2xl shadow-2xl p-8">
         <div class="mb-6">
           <h3 class="text-xl font-semibold text-gray-800">Select a scheme</h3>
           <p class="mt-1 text-sm text-gray-500">Choose which scheme you want to work in for this session</p>
@@ -52,7 +60,7 @@
       </div>
 
       <!-- Login Card -->
-      <div v-else class="bg-white rounded-2xl shadow-2xl p-8">
+      <div v-else-if="step === 'login'" class="bg-white rounded-2xl shadow-2xl p-8">
         <div class="mb-6">
           <h3 class="text-xl font-semibold text-gray-800">Sign in to your account</h3>
           <p class="mt-1 text-sm text-gray-500">Enter your credentials to access the system</p>
@@ -122,6 +130,12 @@
           </button>
         </form>
 
+        <div class="mt-4 text-right">
+          <router-link to="/password-reset-request" class="text-sm text-primary-600 hover:text-primary-800">
+            Forgot password?
+          </router-link>
+        </div>
+
         <!-- Demo Credentials -->
         <div class="mt-6 border-t border-gray-200 pt-4">
           <p class="text-xs text-gray-500 font-medium mb-2">Demo Health (password: DHMS@1234)</p>
@@ -172,6 +186,7 @@
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
+import MfaChallengeScreen from '@/components/MfaChallengeScreen.vue'
 
 const router = useRouter()
 const authStore = useAuthStore()
@@ -179,7 +194,7 @@ const authStore = useAuthStore()
 const email = ref('')
 const password = ref('')
 const showPassword = ref(false)
-const step = ref('login')       // 'login' | 'picker'
+const step = ref('login')       // 'login' | 'picker' | 'mfa'
 const pickerSchemes = ref([])
 
 const dhmsCredentials = [
@@ -187,6 +202,8 @@ const dhmsCredentials = [
   { role: 'Scheme Admin', email: 'schemeadmin@demohealth.co.za', password: 'DHMS@1234' },
   { role: 'Claims', email: 'claimsprocessor@demohealth.co.za', password: 'DHMS@1234' },
   { role: 'Auth Officer', email: 'authorisationofficer@demohealth.co.za', password: 'DHMS@1234' },
+  { role: 'Call Centre', email: 'callcentreagent@demohealth.co.za', password: 'DHMS@1234' },
+  { role: 'Info Officer', email: 'informationofficer@demohealth.co.za', password: 'DHMS@1234' },
 ]
 
 const mdvCredentials = [
@@ -194,6 +211,8 @@ const mdvCredentials = [
   { role: 'Scheme Admin', email: 'schemeadmin@mdvhealth.co.za', password: 'MDVH@1234' },
   { role: 'Claims', email: 'claimsprocessor@mdvhealth.co.za', password: 'MDVH@1234' },
   { role: 'Auth Officer', email: 'authorisationofficer@mdvhealth.co.za', password: 'MDVH@1234' },
+  { role: 'Call Centre', email: 'callcentreagent@mdvhealth.co.za', password: 'MDVH@1234' },
+  { role: 'Info Officer', email: 'informationofficer@mdvhealth.co.za', password: 'MDVH@1234' },
 ]
 
 function fillCredentials(cred) {
@@ -206,9 +225,20 @@ async function handleLogin() {
   const result = await authStore.login(email.value, password.value)
   if (result === true) {
     router.push('/')
+  } else if (result?.requiresMfa) {
+    step.value = 'mfa'
   } else if (result?.requiresSchemeSelection) {
     pickerSchemes.value = result.schemes
     step.value = 'picker'
+  }
+}
+
+function handleMfaSuccess(payload) {
+  if (payload?.requiresSchemeSelection) {
+    pickerSchemes.value = payload.schemes
+    step.value = 'picker'
+  } else {
+    router.push('/')
   }
 }
 
