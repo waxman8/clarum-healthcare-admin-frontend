@@ -157,6 +157,9 @@ onMounted(() => {
               Claim {{ selectedClaim.claim_number }}
             </h3>
             <p class="text-xs text-slate-500">Service Date: {{ formatDate(selectedClaim.service_date) }}</p>
+            <p v-if="selectedClaim.provider_name" class="text-xs text-slate-500 mt-1">
+              Healthcare Provider: {{ selectedClaim.provider_name }}
+            </p>
           </div>
           <button
             @click="closeClaimDetail"
@@ -193,6 +196,7 @@ onMounted(() => {
               <thead class="bg-slate-100 text-slate-600 font-semibold border-b border-slate-200">
                 <tr>
                   <th class="px-3 py-2">Tariff Code</th>
+                  <th class="px-3 py-2">Description</th>
                   <th class="px-3 py-2">Billed</th>
                   <th class="px-3 py-2">Approved</th>
                   <th class="px-3 py-2">Status</th>
@@ -201,6 +205,7 @@ onMounted(() => {
               <tbody class="divide-y divide-slate-100">
                 <tr v-for="line in selectedClaim.lines" :key="line.id">
                   <td class="px-3 py-2 font-mono font-medium">{{ line.tariff_code }}</td>
+                  <td class="px-3 py-2">{{ line.description || '—' }}</td>
                   <td class="px-3 py-2">{{ formatCents(line.amount_cents) }}</td>
                   <td class="px-3 py-2 text-emerald-700 font-medium">{{ formatCents(line.approved_cents) }}</td>
                   <td class="px-3 py-2">
