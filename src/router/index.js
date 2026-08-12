@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
+import { usePortalAuthStore } from '@/stores/portalAuth'
 
 const routes = [
   {
@@ -7,6 +8,38 @@ const routes = [
     name: 'Login',
     component: () => import('@/views/LoginView.vue'),
     meta: { requiresGuest: true },
+  },
+  {
+    path: '/portal/login',
+    name: 'PortalLogin',
+    component: () => import('@/portal/views/PortalLoginView.vue'),
+    meta: { requiresPortalGuest: true },
+  },
+  {
+    path: '/portal',
+    component: () => import('@/portal/PortalShell.vue'),
+    meta: { requiresPortalAuth: true },
+    children: [
+      {
+        path: '',
+        redirect: '/portal/dashboard',
+      },
+      {
+        path: 'dashboard',
+        name: 'PortalDashboard',
+        component: () => import('@/portal/views/PortalDashboardView.vue'),
+      },
+      {
+        path: 'benefits',
+        name: 'PortalBenefits',
+        component: () => import('@/portal/views/PortalBenefitsView.vue'),
+      },
+      {
+        path: 'claims',
+        name: 'PortalClaims',
+        component: () => import('@/portal/views/PortalClaimsView.vue'),
+      },
+    ],
   },
   {
     path: '/password-reset-request',
@@ -342,12 +375,21 @@ const router = createRouter({
 
 router.beforeEach(async (to, from, next) => {
   const authStore = useAuthStore()
+  const portalAuthStore = usePortalAuthStore()
 
   if (!authStore.user && sessionStorage.getItem('access_token')) {
     await authStore.init()
   }
 
-  if (to.meta.requiresAuth && !authStore.isAuthenticated) {
+  if (!portalAuthStore.member && sessionStorage.getItem('portal_token')) {
+    await portalAuthStore.init()
+  }
+
+  if (to.meta.requiresPortalAuth && !portalAuthStore.isAuthenticated) {
+    next('/portal/login')
+  } else if (to.meta.requiresPortalGuest && portalAuthStore.isAuthenticated) {
+    next('/portal/dashboard')
+  } else if (to.meta.requiresAuth && !authStore.isAuthenticated) {
     next('/login')
   } else if (to.meta.requiresGuest && authStore.isAuthenticated) {
     next('/')
