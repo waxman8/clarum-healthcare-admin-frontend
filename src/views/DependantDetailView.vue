@@ -146,6 +146,13 @@
               <option value="cancelled">Cancelled</option>
             </select>
           </div>
+          <div v-if="editData.status === 'cancelled'">
+            <label class="form-label">Termination Reason</label>
+            <select v-model="editData.termination_reason_id" class="form-input">
+              <option value="">Select reason...</option>
+              <option v-for="r in terminationReasons" :key="r.id" :value="r.id">{{ r.description }}</option>
+            </select>
+          </div>
           <div>
             <label class="form-label">Effective From</label>
             <input v-model="editData.effective_from" type="date" class="form-input" />
@@ -160,6 +167,7 @@
 
         <div class="flex justify-end space-x-3 mt-6 pt-4 border-t border-gray-100">
           <template v-if="!editMode">
+            <button v-if="dependant.status !== 'cancelled'" @click="showTerminateModal = true" class="px-4 py-2 text-sm font-medium text-red-600 bg-white border border-red-300 rounded-lg shadow-sm hover:bg-red-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500">Terminate</button>
             <button @click="startEdit" class="btn-secondary">Edit</button>
           </template>
           <template v-else>
@@ -276,6 +284,33 @@
         </table>
       </div>
     </div>
+
+    <!-- Terminate Modal -->
+    <div v-if="showTerminateModal" class="fixed inset-0 bg-gray-500 bg-opacity-75 flex items-center justify-center z-50">
+      <div class="bg-white rounded-lg shadow-xl w-full max-w-md">
+        <div class="px-6 py-4 border-b border-gray-200">
+          <h3 class="text-lg font-medium text-gray-900">Terminate Dependant</h3>
+        </div>
+        <div class="px-6 py-4 space-y-4">
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Termination Date</label>
+            <input v-model="terminateData.effective_to" type="date" class="form-input" />
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Termination Reason</label>
+            <select v-model="terminateData.termination_reason_id" class="form-input">
+              <option value="">Select reason...</option>
+              <option v-for="r in terminationReasons" :key="r.id" :value="r.id">{{ r.description }}</option>
+            </select>
+          </div>
+          <div v-if="terminateError" class="text-sm text-red-600 bg-red-50 p-3 rounded-lg">{{ terminateError }}</div>
+        </div>
+        <div class="px-6 py-4 border-t border-gray-200 flex justify-end space-x-3 bg-gray-50 rounded-b-lg">
+          <button @click="showTerminateModal = false" class="btn-secondary">Cancel</button>
+          <button @click="confirmTerminate" :disabled="terminating || !terminateData.termination_reason_id || !terminateData.effective_to" class="btn-primary bg-red-600 hover:bg-red-700 border-red-600 text-white">{{ terminating ? 'Terminating...' : 'Terminate' }}</button>
+        </div>
+      </div>
+    </div>
   </div>
 </template>
 
@@ -295,6 +330,12 @@ const editMode = ref(false)
 const editData = ref({})
 const saving = ref(false)
 const saveError = ref('')
+const terminationReasons = ref([])
+
+const showTerminateModal = ref(false)
+const terminateData = ref({ effective_to: '', termination_reason_id: '' })
+const terminating = ref(false)
+const terminateError = ref('')
 
 const auths = ref([])
 const authsLoading = ref(false)
@@ -354,6 +395,28 @@ async function saveEdit() {
   }
 }
 
+async function confirmTerminate() {
+  terminating.value = true
+  terminateError.value = ''
+  try {
+    const res = await api.patch(
+      `/members/${memberId.value}/dependants/${dependantId.value}`,
+      {
+        status: 'cancelled',
+        effective_to: terminateData.value.effective_to,
+        termination_reason_id: terminateData.value.termination_reason_id,
+      }
+    )
+    dependant.value = res.data
+    showTerminateModal.value = false
+    terminateData.value = { effective_to: '', termination_reason_id: '' }
+  } catch (e) {
+    terminateError.value = e.response?.data?.detail || 'Termination failed'
+  } finally {
+    terminating.value = false
+  }
+}
+
 async function loadTab(tab) {
   if (tab === 'auths' && !auths.value.length) {
     authsLoading.value = true
@@ -394,12 +457,14 @@ watch(activeTab, loadTab)
 
 onMounted(async () => {
   try {
-    const [memberRes, depRes] = await Promise.all([
+    const [memberRes, depRes, reasonsRes] = await Promise.all([
       api.get(`/members/${memberId.value}`),
       api.get(`/members/${memberId.value}/dependants/${dependantId.value}`),
+      api.get('/reference/dependant-termination-reasons')
     ])
     member.value = memberRes.data
     dependant.value = depRes.data
+    terminationReasons.value = reasonsRes.data.items || []
   } finally {
     loading.value = false
   }

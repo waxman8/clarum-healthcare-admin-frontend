@@ -88,6 +88,7 @@ const ExhaustIcon = { template: `<svg fill="none" viewBox="0 0 24 24" stroke="cu
 const reports = [
   { id: 'claims', name: 'Claims Experience', description: 'Claims volume, approval rates, and rejection analysis', icon: ClaimsIcon, bg: 'bg-blue-50', color: 'text-blue-600' },
   { id: 'membership', name: 'Membership Movement', description: 'Member enrolments, terminations, and status changes', icon: MembersIcon, bg: 'bg-green-50', color: 'text-green-600' },
+  { id: 'dependant_terminations', name: 'Dependant Terminations', description: 'Dependant terminations by reason (CMS ASR)', icon: MembersIcon, bg: 'bg-teal-50', color: 'text-teal-600' },
   { id: 'benefits', name: 'Benefit Utilisation', description: 'Benefit usage across categories and plan options', icon: BenefitIcon, bg: 'bg-purple-50', color: 'text-purple-600' },
   { id: 'provider', name: 'Provider Spend', description: 'Claims paid per provider type and individual provider', icon: ProviderIcon, bg: 'bg-orange-50', color: 'text-orange-600' },
   { id: 'pmb', name: 'PMB Compliance', description: 'PMB funding analysis — scheme risk vs member liability (CMS)', icon: PmbIcon, bg: 'bg-blue-50', color: 'text-blue-700' },
@@ -182,6 +183,24 @@ async function loadReport() {
       summaryData.value = [
         { label: 'Members at Risk (>80%)', value: data.members_at_risk },
         { label: 'Benefit Year', value: data.benefit_year },
+      ]
+      return
+    }
+
+    if (activeReport.value.id === 'dependant_terminations') {
+      const res = await api.get('/reports/dependant-terminations', { params: { year: 2026 } })
+      const data = res.data
+      chartData.value = {
+        labels: data.terminations.map(t => t.description),
+        datasets: [{
+          label: 'Terminations',
+          data: data.terminations.map(t => t.termination_count),
+          backgroundColor: 'rgba(20, 184, 166, 0.8)', // teal-500
+        }],
+      }
+      summaryData.value = [
+        { label: 'Total Terminations', value: data.total_terminations },
+        { label: 'Report Year', value: data.year },
       ]
       return
     }
