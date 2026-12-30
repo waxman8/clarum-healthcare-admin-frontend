@@ -107,6 +107,8 @@
           </div>
         </div>
 
+        <ExGratiaPanel :claim-id="claim.id" :claim-status="claim.status" @changed="refreshClaim" />
+
         <!-- Claim Lines -->
         <div class="card overflow-hidden">
           <div class="px-6 py-4 border-b border-gray-200">
@@ -296,6 +298,7 @@ import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { useRoute } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import ClaimTracePanel from '@/components/ClaimTracePanel.vue'
+import ExGratiaPanel from '@/components/ExGratiaPanel.vue'
 import api, { formatCents, formatDate, HOLD_REASONS, holdReasonLabel } from '@/utils/api'
 
 const route = useRoute()
@@ -476,6 +479,11 @@ async function overrideClaim() {
   } finally {
     actionLoading.value = false
   }
+}
+
+async function refreshClaim() {
+  await loadClaim()
+  await loadHolds()
 }
 
 onMounted(async () => {
