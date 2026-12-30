@@ -172,49 +172,13 @@
           </div>
         </div>
 
-        <!-- 7-Stage Adjudication Log -->
-        <div v-if="adjLog.stages?.length" class="card overflow-hidden">
-          <div class="px-6 py-4 border-b border-gray-200 bg-gray-50 flex items-center justify-between">
-            <h3 class="text-sm font-semibold text-gray-700 uppercase tracking-wider">Adjudication Log (7-Stage)</h3>
-            <button @click="loadAdjLog" class="text-xs text-primary-600 hover:underline">Refresh</button>
-          </div>
-          <div class="divide-y divide-gray-100">
-            <div v-for="stage in adjLog.stages" :key="stage.stage" class="p-4">
-              <div class="flex items-center space-x-2 mb-3">
-                <span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-primary-100 text-primary-700 text-xs font-bold">{{ stage.stage }}</span>
-                <span class="text-sm font-semibold text-gray-800">{{ stage.stage_name }}</span>
-              </div>
-              <div class="space-y-2 ml-8">
-                <div
-                  v-for="entry in stage.entries"
-                  :key="entry.id"
-                  class="flex items-start space-x-2 text-xs p-2 rounded-md"
-                  :class="{
-                    'bg-green-50': entry.result === 'PASS' || entry.result === 'OVERRIDE',
-                    'bg-red-50': entry.result === 'FAIL',
-                    'bg-yellow-50': entry.result === 'FLAG',
-                    'bg-blue-50': entry.result === 'INFO',
-                  }"
-                >
-                  <span
-                    class="flex-shrink-0 px-1.5 py-0.5 rounded font-bold uppercase"
-                    :class="{
-                      'bg-green-100 text-green-700': entry.result === 'PASS' || entry.result === 'OVERRIDE',
-                      'bg-red-100 text-red-700': entry.result === 'FAIL',
-                      'bg-yellow-100 text-yellow-700': entry.result === 'FLAG',
-                      'bg-blue-100 text-blue-700': entry.result === 'INFO',
-                    }"
-                  >{{ entry.result }}</span>
-                  <span class="font-mono text-gray-600">{{ entry.rule_code }}</span>
-                  <span class="text-gray-600 flex-1">{{ entry.detail?.message || entry.detail?.reason || JSON.stringify(entry.detail) }}</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-        <div v-else-if="claim?.status !== 'received'" class="card p-4 text-center">
-          <button @click="loadAdjLog" class="text-sm text-primary-600 hover:underline">Load adjudication log</button>
-        </div>
+        <!-- Adjudication trace -->
+        <ClaimTracePanel
+          v-if="canAdjudicate && ['approved', 'partial', 'rejected', 'paid'].includes(claim.status)"
+          :claim-id="claim.id"
+          :claim-number="claim.claim_number"
+          :claim-status="claim.status"
+        />
       </div>
 
       <!-- Right Column: Associations -->
@@ -331,6 +295,7 @@
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { useRoute } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
+import ClaimTracePanel from '@/components/ClaimTracePanel.vue'
 import api, { formatCents, formatDate, HOLD_REASONS, holdReasonLabel } from '@/utils/api'
 
 const route = useRoute()
@@ -340,7 +305,6 @@ const claimId = route.params.id
 const claim = ref(null)
 const loading = ref(true)
 const rulesResults = ref([])
-const adjLog = ref({})
 const actionLoading = ref(false)
 const actionError = ref('')
 const adjudicating = ref(false)
@@ -412,7 +376,6 @@ async function pollAdjudication() {
       const r = await api.get(`/claims/${claim.value.id}`)
       claim.value = r.data
       if (r.data.status !== 'in_adjudication') {
-        await loadAdjLog()
         return
       }
     }
@@ -515,19 +478,9 @@ async function overrideClaim() {
   }
 }
 
-async function loadAdjLog() {
-  try {
-    const r = await api.get(`/claims/${claimId}/adjudication-log`)
-    adjLog.value = r.data
-  } catch (e) {
-    console.error(e)
-  }
-}
-
 onMounted(async () => {
   loading.value = true
   await loadClaim()
-  await loadAdjLog()
   await loadHolds()
   loading.value = false
   if (claim.value?.status === 'in_adjudication') pollAdjudication()
