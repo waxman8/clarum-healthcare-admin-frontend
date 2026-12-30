@@ -24,6 +24,16 @@
             : 'bg-white text-gray-600 border-gray-300 hover:border-primary-400'
         ]"
       >{{ f.label }}</button>
+      <select
+        v-if="activeFilter === 'hold'"
+        v-model="holdReason"
+        @change="loadClaims"
+        aria-label="Hold reason"
+        class="form-input !mt-0 !w-auto border px-2"
+      >
+        <option value="">All hold reasons</option>
+        <option v-for="r in HOLD_REASONS" :key="r.value" :value="r.value">{{ r.label }}</option>
+      </select>
     </div>
 
     <!-- Claims Table -->
@@ -81,7 +91,7 @@
 
     <!-- Submit Claim Modal -->
     <div v-if="showNewModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-      <div class="bg-white rounded-xl shadow-2xl w-full max-w-lg p-6">
+      <div class="bg-white rounded-xl shadow-2xl w-full max-w-2xl p-6 max-h-full overflow-y-auto">
         <div class="flex justify-between mb-4">
           <h3 class="text-lg font-semibold text-gray-900">Submit Claim</h3>
           <button @click="showNewModal = false" class="text-gray-400 hover:text-gray-600">
@@ -153,10 +163,19 @@
               <label class="form-label mb-0">Claim Lines *</label>
               <button type="button" @click="addLine" class="text-xs text-primary-600 hover:text-primary-800">+ Add Line</button>
             </div>
-            <div v-for="(line, idx) in newClaim.lines" :key="idx" class="grid grid-cols-3 gap-2 mb-2">
-              <input v-model="line.tariff_code" type="text" placeholder="Tariff code" required class="form-input text-xs" />
-              <input v-model="line.icd10_code" type="text" placeholder="ICD-10" class="form-input text-xs" />
-              <input v-model.number="line.billed_amount" type="number" placeholder="Amount (cents)" required class="form-input text-xs" />
+            <div v-for="(line, idx) in newClaim.lines" :key="idx" class="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-3 p-3 rounded-lg border border-gray-100" data-testid="claim-line">
+              <div>
+                <label class="form-label text-xs">Tariff Code *</label>
+                <TariffCodeSearch v-model="line.tariff_code" :discipline="selectedProvider?.discipline_code || null" required @update:model-value="newClaimError = ''" />
+              </div>
+              <div>
+                <label class="form-label text-xs">ICD-10 Code</label>
+                <ICD10CodeSearch v-model="line.icd10_code" />
+              </div>
+              <div>
+                <label class="form-label text-xs">Amount (cents) *</label>
+                <input v-model.number="line.billed_amount" type="number" placeholder="Amount (cents)" required class="form-input text-xs" />
+              </div>
             </div>
           </div>
           <div v-if="newClaimError" class="text-sm text-red-600">{{ newClaimError }}</div>
@@ -174,8 +193,10 @@
 import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
-import api, { formatCents, formatDate } from '@/utils/api'
+import api, { formatCents, formatDate, HOLD_REASONS } from '@/utils/api'
 import MemberSearchInput from '@/components/MemberSearchInput.vue'
+import TariffCodeSearch from '@/components/TariffCodeSearch.vue'
+import ICD10CodeSearch from '@/components/ICD10CodeSearch.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -184,6 +205,7 @@ const claims = ref([])
 const loading = ref(true)
 const total = ref(0)
 const activeFilter = ref(typeof route.query.status === 'string' ? route.query.status : '')
+const holdReason = ref('')
 const showNewModal = ref(false)
 const submitting = ref(false)
 const newClaimError = ref('')
@@ -209,6 +231,7 @@ const newClaim = ref({
 const statusFilters = [
   { label: 'All', value: '' },
   { label: 'Received', value: 'received' },
+  { label: 'Hold', value: 'hold' },
   { label: 'In Adjudication', value: 'in_adjudication' },
   { label: 'Approved', value: 'approved' },
   { label: 'Partial', value: 'partial' },
@@ -268,6 +291,7 @@ watch(
   () => route.query.status,
   (status) => {
     activeFilter.value = typeof status === 'string' ? status : ''
+    holdReason.value = ''
     loadClaims()
   }
 )
@@ -281,6 +305,7 @@ async function loadClaims() {
   try {
     const params = { page_size: 50 }
     if (activeFilter.value) params.status = activeFilter.value
+    if (activeFilter.value === 'hold' && holdReason.value) params.hold_reason = holdReason.value
     const r = await api.get('/claims', { params })
     claims.value = r.data.items
     total.value = r.data.total
@@ -299,6 +324,10 @@ async function submitClaim() {
   newClaimError.value = ''
   if (!newClaim.value.member_id || !newClaim.value.provider_id) {
     newClaimError.value = 'Member and provider are required'
+    return
+  }
+  if (newClaim.value.lines.some((line) => !line.tariff_code)) {
+    newClaimError.value = 'Select a tariff code for every claim line'
     return
   }
   submitting.value = true
