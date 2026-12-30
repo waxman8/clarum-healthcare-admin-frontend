@@ -24,6 +24,16 @@
             : 'bg-white text-gray-600 border-gray-300 hover:border-primary-400'
         ]"
       >{{ f.label }}</button>
+      <select
+        v-if="activeFilter === 'hold'"
+        v-model="holdReason"
+        @change="loadClaims"
+        aria-label="Hold reason"
+        class="form-input !mt-0 !w-auto border px-2"
+      >
+        <option value="">All hold reasons</option>
+        <option v-for="r in HOLD_REASONS" :key="r.value" :value="r.value">{{ r.label }}</option>
+      </select>
     </div>
 
     <!-- Claims Table -->
@@ -183,7 +193,7 @@
 import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
-import api, { formatCents, formatDate } from '@/utils/api'
+import api, { formatCents, formatDate, HOLD_REASONS } from '@/utils/api'
 import MemberSearchInput from '@/components/MemberSearchInput.vue'
 import TariffCodeSearch from '@/components/TariffCodeSearch.vue'
 import ICD10CodeSearch from '@/components/ICD10CodeSearch.vue'
@@ -195,6 +205,7 @@ const claims = ref([])
 const loading = ref(true)
 const total = ref(0)
 const activeFilter = ref(typeof route.query.status === 'string' ? route.query.status : '')
+const holdReason = ref('')
 const showNewModal = ref(false)
 const submitting = ref(false)
 const newClaimError = ref('')
@@ -220,6 +231,7 @@ const newClaim = ref({
 const statusFilters = [
   { label: 'All', value: '' },
   { label: 'Received', value: 'received' },
+  { label: 'Hold', value: 'hold' },
   { label: 'In Adjudication', value: 'in_adjudication' },
   { label: 'Approved', value: 'approved' },
   { label: 'Partial', value: 'partial' },
@@ -279,6 +291,7 @@ watch(
   () => route.query.status,
   (status) => {
     activeFilter.value = typeof status === 'string' ? status : ''
+    holdReason.value = ''
     loadClaims()
   }
 )
@@ -292,6 +305,7 @@ async function loadClaims() {
   try {
     const params = { page_size: 50 }
     if (activeFilter.value) params.status = activeFilter.value
+    if (activeFilter.value === 'hold' && holdReason.value) params.hold_reason = holdReason.value
     const r = await api.get('/claims', { params })
     claims.value = r.data.items
     total.value = r.data.total

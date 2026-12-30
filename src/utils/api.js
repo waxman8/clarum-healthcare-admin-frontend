@@ -72,6 +72,18 @@ export const statusBadgeClass = (status) => {
     received: 'badge-received',
     declined: 'badge-declined',
     in_adjudication: 'badge-in_adjudication',
+    hold: 'badge-hold',
   }
   return classes[status] || 'badge-pending'
 }
+
+export const HOLD_REASONS = [
+  { value: 'DUPLICATE_SUSPECTED', label: 'Duplicate suspected' },
+  { value: 'MISSING_DOCS', label: 'Missing documents' },
+  { value: 'CLINICAL_REVIEW', label: 'Clinical review' },
+  { value: 'FRAUD_SUSPECTED', label: 'Fraud suspected' },
+  { value: 'PROVIDER_DISPUTE', label: 'Provider dispute' },
+  { value: 'OTHER', label: 'Other' },
+]
+
+export const holdReasonLabel = (value) => HOLD_REASONS.find((r) => r.value === value)?.label || value

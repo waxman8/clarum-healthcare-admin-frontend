@@ -38,14 +38,47 @@
         <div class="flex space-x-2">
           <button @click="loadRules" :disabled="actionLoading" class="btn-secondary text-sm">Run Rules Engine</button>
           <template v-if="canAdjudicate && claim.status === 'received'">
-            <button @click="quickApprove" :disabled="actionLoading" class="btn-success text-sm">Quick Approve</button>
-            <button @click="quickReject" :disabled="actionLoading" class="btn-danger text-sm">Reject All</button>
+            <button @click="showHoldModal = true" :disabled="actionLoading" class="btn-secondary text-sm">Place on hold</button>
+            <button @click="adjudicate" :disabled="actionLoading" class="btn-primary text-sm">Adjudicate</button>
           </template>
           <template v-if="canOverride && ['rejected', 'partial'].includes(claim.status)">
             <button @click="overrideClaim" :disabled="actionLoading" class="btn-primary text-sm">Override to Approved</button>
           </template>
         </div>
       </div>
+    </div>
+
+    <div v-if="adjudicating" class="card p-4 text-sm text-primary-700" role="status">Adjudication in progress...</div>
+    <div v-if="actionError" class="card p-4 text-sm text-red-600" role="alert">{{ actionError }}</div>
+
+    <!-- Hold panel -->
+    <div v-if="claim.status === 'hold' && openHold" class="card p-6 border-l-4 border-orange-400" data-testid="hold-panel">
+      <h3 class="text-sm font-semibold text-gray-700 mb-3 uppercase tracking-wider">On hold: {{ holdReasonLabel(openHold.reason) }}</h3>
+      <p class="text-xs text-gray-500">
+        Held on {{ formatDate(openHold.held_at) }} by {{ openHold.held_by_user_id ? 'a user' : 'the system' }}
+      </p>
+      <p v-if="openHold.notes" class="text-sm text-gray-800 mt-2 whitespace-pre-line">{{ openHold.notes }}</p>
+      <div class="mt-4">
+        <label class="form-label" for="release-notes">Release notes</label>
+        <textarea id="release-notes" v-model="releaseNotes" rows="2" maxlength="2000" class="form-input border p-2"></textarea>
+      </div>
+      <div class="mt-3 flex justify-end space-x-2">
+        <button @click="openRejectModal" :disabled="actionLoading" class="btn-danger text-sm">Release &amp; reject</button>
+        <button @click="releaseAndProceed" :disabled="actionLoading" class="btn-primary text-sm">Release &amp; adjudicate</button>
+      </div>
+    </div>
+
+    <div v-if="closedHolds.length" class="card p-6" data-testid="hold-history">
+      <h3 class="text-sm font-semibold text-gray-700 mb-3 uppercase tracking-wider">Hold history</h3>
+      <ul class="space-y-2 text-sm">
+        <li v-for="h in closedHolds" :key="h.id" class="text-gray-700">
+          <span class="font-medium">{{ holdReasonLabel(h.reason) }}</span>
+          <span class="text-gray-500"> · {{ formatDate(h.held_at) }} to {{ formatDate(h.released_at) }} · {{ h.resolution }}</span>
+          <p v-if="h.notes" class="text-xs text-gray-600">{{ h.notes }}</p>
+          <p v-if="h.release_reason" class="text-xs text-gray-600">Reason: {{ h.release_reason }}</p>
+          <p v-if="h.release_notes" class="text-xs text-gray-600">Release notes: {{ h.release_notes }}</p>
+        </li>
+      </ul>
     </div>
 
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
@@ -251,14 +284,54 @@
         </div>
       </div>
     </div>
+
+    <!-- Place on hold modal -->
+    <div v-if="showHoldModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+      <form @submit.prevent="placeHold" class="bg-white rounded-xl shadow-2xl w-full max-w-md p-6 space-y-4" data-testid="hold-modal">
+        <h3 class="text-lg font-semibold text-gray-900">Place claim on hold</h3>
+        <div>
+          <label class="form-label" for="hold-reason">Reason *</label>
+          <select id="hold-reason" v-model="holdForm.reason" required class="form-input border p-2">
+            <option value="">Select reason...</option>
+            <option v-for="r in HOLD_REASONS" :key="r.value" :value="r.value">{{ r.label }}</option>
+          </select>
+        </div>
+        <div>
+          <label class="form-label" for="hold-notes">Notes</label>
+          <textarea id="hold-notes" v-model="holdForm.notes" rows="3" maxlength="2000" class="form-input border p-2"></textarea>
+        </div>
+        <p v-if="modalError" class="text-sm text-red-600">{{ modalError }}</p>
+        <div class="flex justify-end space-x-3">
+          <button type="button" @click="closeModals" class="btn-secondary">Cancel</button>
+          <button type="submit" :disabled="actionLoading" class="btn-primary">{{ actionLoading ? 'Saving...' : 'Hold claim' }}</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Release and reject modal -->
+    <div v-if="showRejectModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+      <form @submit.prevent="releaseAndReject" class="bg-white rounded-xl shadow-2xl w-full max-w-md p-6 space-y-4" data-testid="reject-modal">
+        <h3 class="text-lg font-semibold text-gray-900">Release and reject claim</h3>
+        <p class="text-sm text-gray-600">This rejects the claim and cannot be undone.</p>
+        <div>
+          <label class="form-label" for="reject-reason">Rejection reason *</label>
+          <textarea id="reject-reason" v-model="rejectReason" rows="3" maxlength="500" required class="form-input border p-2"></textarea>
+        </div>
+        <p v-if="modalError" class="text-sm text-red-600">{{ modalError }}</p>
+        <div class="flex justify-end space-x-3">
+          <button type="button" @click="closeModals" class="btn-secondary">Cancel</button>
+          <button type="submit" :disabled="actionLoading || !rejectReason.trim()" class="btn-danger">{{ actionLoading ? 'Rejecting...' : 'Reject claim' }}</button>
+        </div>
+      </form>
+    </div>
   </div>
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { useRoute } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
-import api, { formatCents, formatDate } from '@/utils/api'
+import api, { formatCents, formatDate, HOLD_REASONS, holdReasonLabel } from '@/utils/api'
 
 const route = useRoute()
 const authStore = useAuthStore()
@@ -269,6 +342,24 @@ const loading = ref(true)
 const rulesResults = ref([])
 const adjLog = ref({})
 const actionLoading = ref(false)
+const actionError = ref('')
+const adjudicating = ref(false)
+const holds = ref([])
+const showHoldModal = ref(false)
+const showRejectModal = ref(false)
+const holdForm = ref({ reason: '', notes: '' })
+const releaseNotes = ref('')
+const rejectReason = ref('')
+const modalError = ref('')
+let unmounted = false
+
+const openHold = computed(() => holds.value.find((h) => !h.released_at) || null)
+const closedHolds = computed(() => holds.value.filter((h) => h.released_at))
+
+function errorText(e, fallback) {
+  const detail = e.response?.data?.detail
+  return typeof detail === 'string' ? detail : fallback
+}
 
 const canAdjudicate = computed(() =>
   ['super_admin', 'scheme_admin', 'claims_processor'].includes(authStore.user?.role)
@@ -298,35 +389,112 @@ async function loadRules() {
   }
 }
 
-async function quickApprove() {
+async function adjudicate() {
   actionLoading.value = true
+  actionError.value = ''
   try {
-    const approvedLines = claim.value.lines.map(l => ({
-      line_id: l.id,
-      approved_amount: l.billed_amount,
-    }))
-    const r = await api.post(`/claims/${claimId}/adjudicate`, { approved_lines: approvedLines })
-    claim.value = r.data
+    await api.post(`/claims/${claim.value.id}/adjudicate`, { approved_lines: [] })
+    await pollAdjudication()
   } catch (e) {
-    console.error(e)
+    actionError.value = errorText(e, 'Failed to adjudicate claim')
   } finally {
     actionLoading.value = false
   }
 }
 
-async function quickReject() {
-  actionLoading.value = true
+async function pollAdjudication() {
+  adjudicating.value = true
+  claim.value = { ...claim.value, status: 'in_adjudication' }
   try {
-    const approvedLines = claim.value.lines.map(l => ({
-      line_id: l.id,
-      approved_amount: 0,
-      rejection_reason_code: 'NC01',
-      rejection_reason_text: 'Service not covered under plan option',
-    }))
-    const r = await api.post(`/claims/${claimId}/adjudicate`, { approved_lines: approvedLines })
-    claim.value = r.data
+    for (let i = 0; i < 30 && !unmounted; i++) {
+      await new Promise((resolve) => setTimeout(resolve, 1000))
+      if (unmounted) return
+      const r = await api.get(`/claims/${claim.value.id}`)
+      claim.value = r.data
+      if (r.data.status !== 'in_adjudication') {
+        await loadAdjLog()
+        return
+      }
+    }
+    if (!unmounted) actionError.value = 'Adjudication is taking longer than expected. Refresh the page to check again.'
+  } catch (e) {
+    actionError.value = errorText(e, 'Could not check adjudication status')
+  } finally {
+    adjudicating.value = false
+  }
+}
+
+async function loadHolds() {
+  if (!canAdjudicate.value || !claim.value) return
+  try {
+    const r = await api.get(`/claims/${claim.value.id}/holds`)
+    holds.value = r.data
   } catch (e) {
     console.error(e)
+  }
+}
+
+function closeModals() {
+  showHoldModal.value = false
+  showRejectModal.value = false
+  modalError.value = ''
+}
+
+function openRejectModal() {
+  rejectReason.value = ''
+  modalError.value = ''
+  showRejectModal.value = true
+}
+
+async function placeHold() {
+  actionLoading.value = true
+  modalError.value = ''
+  try {
+    await api.post(`/claims/${claim.value.id}/hold`, {
+      reason: holdForm.value.reason,
+      notes: holdForm.value.notes.trim() || null,
+    })
+    holdForm.value = { reason: '', notes: '' }
+    closeModals()
+    await loadClaim()
+    await loadHolds()
+  } catch (e) {
+    modalError.value = errorText(e, 'Failed to hold claim')
+  } finally {
+    actionLoading.value = false
+  }
+}
+
+async function releaseAndProceed() {
+  actionLoading.value = true
+  actionError.value = ''
+  try {
+    await api.post(`/claims/${claim.value.id}/release`, { action: 'PROCEED', notes: releaseNotes.value.trim() || null })
+    releaseNotes.value = ''
+    await loadHolds()
+    await pollAdjudication()
+  } catch (e) {
+    actionError.value = errorText(e, 'Failed to release claim')
+  } finally {
+    actionLoading.value = false
+  }
+}
+
+async function releaseAndReject() {
+  actionLoading.value = true
+  modalError.value = ''
+  try {
+    await api.post(`/claims/${claim.value.id}/release`, {
+      action: 'REJECT',
+      reason: rejectReason.value.trim(),
+      notes: releaseNotes.value.trim() || null,
+    })
+    releaseNotes.value = ''
+    closeModals()
+    await loadClaim()
+    await loadHolds()
+  } catch (e) {
+    modalError.value = errorText(e, 'Failed to reject claim')
   } finally {
     actionLoading.value = false
   }
@@ -360,6 +528,12 @@ onMounted(async () => {
   loading.value = true
   await loadClaim()
   await loadAdjLog()
+  await loadHolds()
   loading.value = false
+  if (claim.value?.status === 'in_adjudication') pollAdjudication()
+})
+
+onBeforeUnmount(() => {
+  unmounted = true
 })
 </script>
