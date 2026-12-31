@@ -1,17 +1,18 @@
 <template>
-  <div class="min-h-screen bg-gradient-to-br from-primary-900 via-primary-800 to-primary-700 flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
-    <div class="max-w-md w-full space-y-8">
+  <div class="min-h-screen supports-[height:100dvh]:min-h-[100dvh] bg-gradient-to-br from-primary-900 via-primary-800 to-primary-700 flex items-center justify-center py-4 px-4 sm:px-6 lg:px-8">
+    <div class="max-w-md w-full space-y-4">
       <!-- Logo / Branding -->
-      <div class="text-center">
-        <div class="mx-auto h-20 w-20 bg-white rounded-full flex items-center justify-center shadow-lg">
-          <svg class="h-12 w-12 text-primary-800" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+      <div class="flex items-center justify-center gap-3 text-left">
+        <div class="h-11 w-11 shrink-0 bg-white rounded-full flex items-center justify-center shadow-lg">
+          <svg class="h-6 w-6 text-primary-800" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
               d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
           </svg>
         </div>
-        <h2 class="mt-6 text-3xl font-extrabold text-white">Healthcare Admin</h2>
-        <p class="mt-1 text-lg text-primary-200">Medical Scheme Platform</p>
-        <p class="mt-2 text-sm text-primary-300">Administration System</p>
+        <div class="min-w-0">
+          <h2 class="text-2xl font-extrabold leading-tight text-white">Healthcare Admin</h2>
+          <p class="text-xs sm:text-sm text-primary-200">Medical Scheme Platform &middot; Administration System</p>
+        </div>
       </div>
 
       <!-- MFA Challenge (shown after password OK when user has TOTP enabled) -->
@@ -60,13 +61,13 @@
       </div>
 
       <!-- Login Card -->
-      <div v-else-if="step === 'login'" class="bg-white rounded-2xl shadow-2xl p-8">
-        <div class="mb-6">
+      <div v-else-if="step === 'login'" class="bg-white rounded-2xl shadow-2xl p-4 sm:p-6">
+        <div class="mb-4">
           <h3 class="text-xl font-semibold text-gray-800">Sign in to your account</h3>
           <p class="mt-1 text-sm text-gray-500">Enter your credentials to access the system</p>
         </div>
 
-        <form @submit.prevent="handleLogin" class="space-y-5">
+        <form @submit.prevent="handleLogin" class="space-y-3">
           <div>
             <label for="email" class="form-label">Email address</label>
             <input
@@ -95,7 +96,10 @@
               <button
                 type="button"
                 @click="showPassword = !showPassword"
-                class="absolute inset-y-0 right-0 flex items-center pr-3"
+                aria-label="Show password"
+                :aria-pressed="showPassword"
+                aria-controls="password"
+                class="absolute inset-y-0 right-0 flex items-center pr-3 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
               >
                 <svg v-if="!showPassword" class="h-5 w-5 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
@@ -108,7 +112,7 @@
             </div>
           </div>
 
-          <div v-if="authStore.error" class="rounded-md bg-red-50 p-4">
+          <div v-if="authStore.error" class="rounded-md bg-red-50 px-3 py-2">
             <div class="flex">
               <svg class="h-5 w-5 text-red-400" viewBox="0 0 20 20" fill="currentColor">
                 <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd" />
@@ -130,49 +134,59 @@
           </button>
         </form>
 
-        <div class="mt-4 text-right">
+        <div class="mt-3 text-right">
           <router-link to="/password-reset-request" class="text-sm text-primary-600 hover:text-primary-800">
             Forgot password?
           </router-link>
         </div>
 
         <!-- Demo Credentials -->
-        <div class="mt-6 border-t border-gray-200 pt-4">
-          <p class="text-xs text-gray-500 font-medium mb-2">Demo Health (password: DHMS@1234)</p>
-          <div class="grid grid-cols-2 gap-1 mb-3">
+        <section aria-labelledby="quick-demo-login-heading" class="mt-4 border-t border-gray-200 pt-4">
+          <h4 id="quick-demo-login-heading" class="text-sm font-semibold text-gray-800 mb-2">Quick demo login</h4>
+
+          <fieldset class="min-w-0 mb-3">
+            <legend class="sr-only">Scheme</legend>
+            <div class="grid grid-cols-3 gap-1 rounded-lg bg-gray-100 p-1">
+              <div v-for="group in demoGroups" :key="group.id" class="relative min-w-0">
+                <input
+                  :id="'demo-scheme-' + group.id"
+                  type="radio"
+                  name="demo-scheme"
+                  :value="group.id"
+                  :checked="demoScheme === group.id"
+                  @change="selectDemoScheme(group.id)"
+                  class="peer sr-only"
+                />
+                <label
+                  :for="'demo-scheme-' + group.id"
+                  class="h-full flex items-center justify-center gap-1 px-1 py-1.5 rounded-md border border-transparent text-xs sm:text-sm text-center text-gray-700 cursor-pointer hover:bg-white hover:text-primary-700 transition-colors peer-checked:bg-primary-800 peer-checked:border-primary-800 peer-checked:text-white peer-checked:font-semibold peer-checked:underline peer-checked:underline-offset-4 peer-focus-visible:ring-2 peer-focus-visible:ring-primary-500 peer-focus-visible:ring-offset-2"
+                >
+                  <span class="break-words min-w-0">{{ group.name }}</span>
+                </label>
+              </div>
+            </div>
+          </fieldset>
+
+          <div class="flex flex-col gap-2 sm:flex-row sm:items-end">
+            <div class="min-w-0 sm:flex-1">
+              <label for="demo-role" class="form-label">Role</label>
+              <select id="demo-role" v-model="demoRoleIndex" class="form-input border py-1.5">
+                <option v-for="(cred, index) in selectedDemoGroup.credentials" :key="index" :value="index">
+                  {{ cred.role }}
+                </option>
+              </select>
+            </div>
             <button
-              v-for="cred in dhmsCredentials"
-              :key="cred.email"
-              @click="fillCredentials(cred)"
-              class="text-left px-2 py-1.5 rounded text-xs bg-blue-50 hover:bg-primary-50 hover:text-primary-700 transition-colors border border-blue-100"
+              type="button"
+              @click="useDemoAccount"
+              class="btn-secondary w-full sm:w-auto justify-center whitespace-nowrap"
             >
-              <span class="font-medium block">{{ cred.role }}</span>
-              <span class="text-gray-400 truncate block">{{ cred.email }}</span>
+              Use demo account
             </button>
           </div>
-          <p class="text-xs text-gray-500 font-medium mb-2">MDV Health (password: MDVH@1234)</p>
-          <div class="grid grid-cols-2 gap-1 mb-3">
-            <button
-              v-for="cred in mdvCredentials"
-              :key="cred.email"
-              @click="fillCredentials(cred)"
-              class="text-left px-2 py-1.5 rounded text-xs bg-green-50 hover:bg-green-100 hover:text-green-800 transition-colors border border-green-100"
-            >
-              <span class="font-medium block">{{ cred.role }}</span>
-              <span class="text-gray-400 truncate block">{{ cred.email }}</span>
-            </button>
-          </div>
-          <p class="text-xs text-gray-500 font-medium mb-2">TPA (password: TPA@1234)</p>
-          <div class="grid grid-cols-1 gap-1">
-            <button
-              @click="fillCredentials({ email: 'tpa@tpaadmin.co.za', password: 'TPA@1234' })"
-              class="text-left px-2 py-1.5 rounded text-xs bg-purple-50 hover:bg-purple-100 hover:text-purple-800 transition-colors border border-purple-100"
-            >
-              <span class="font-medium block">TPA Admin (multi-scheme)</span>
-              <span class="text-gray-400 truncate block">tpa@tpaadmin.co.za</span>
-            </button>
-          </div>
-        </div>
+
+          <p class="sr-only" role="status" aria-live="polite" aria-atomic="true">{{ demoAnnouncement }}</p>
+        </section>
       </div>
 
       <p class="text-center text-xs text-primary-300">
@@ -183,7 +197,7 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { ref, computed, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import MfaChallengeScreen from '@/components/MfaChallengeScreen.vue'
@@ -215,10 +229,40 @@ const mdvCredentials = [
   { role: 'Info Officer', email: 'informationofficer@mdvhealth.co.za', password: 'MDVH@1234' },
 ]
 
+const tpaCredentials = [
+  { role: 'TPA Admin (multi-scheme)', email: 'tpa@tpaadmin.co.za', password: 'TPA@1234' },
+]
+
+const demoGroups = [
+  { id: 'demo-health', name: 'Demo Health', credentials: dhmsCredentials },
+  { id: 'mdv-health', name: 'MDV Health', credentials: mdvCredentials },
+  { id: 'tpa', name: 'TPA', credentials: tpaCredentials },
+]
+
+const demoScheme = ref(demoGroups[0].id)
+const demoRoleIndex = ref(0)
+const demoAnnouncement = ref('')
+
+const selectedDemoGroup = computed(() => demoGroups.find(group => group.id === demoScheme.value))
+
+function selectDemoScheme(id) {
+  demoScheme.value = id
+  demoRoleIndex.value = 0
+}
+
 function fillCredentials(cred) {
   email.value = cred.email
   password.value = cred.password
   step.value = 'login'
+}
+
+async function useDemoAccount() {
+  const group = selectedDemoGroup.value
+  const cred = group.credentials[demoRoleIndex.value]
+  fillCredentials(cred)
+  demoAnnouncement.value = ''
+  await nextTick()
+  demoAnnouncement.value = group.name + ', ' + cred.role + ' credentials filled. Select Sign in to continue.'
 }
 
 async function handleLogin() {
